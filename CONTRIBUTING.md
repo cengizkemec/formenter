@@ -39,6 +39,7 @@ Load the extension temporarily with `npm run start`, or through `about:debugging
 npm test                                  # unit + manifest + asset tests
 npm run lint                              # must be clean
 node tests/e2e.mjs                        # real Firefox, after a build
+npm run test:production                   # production ZIP, closed shadow root
 ```
 
 Build before the E2E test:

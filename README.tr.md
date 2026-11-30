@@ -187,9 +187,10 @@ E2E testi gerçek Firefox başlatır, derlenmiş ZIP'i geçici olarak kurar ve i
 ```bash
 node node_modules/web-ext/bin/web-ext.js build
 node tests/e2e.mjs
+npm run test:production   # üretim ZIP'i + kapalı shadow root + Ctrl+1
 ```
 
-Windows'ta Firefox'u `C:\Program Files\Mozilla Firefox\firefox.exe` konumunda bekler ve geckodriver'ı Selenium Manager ile indirir. Diğer sistemlerde `tests/e2e.mjs` içindeki `firefoxBinary` değerini değiştirin.
+Windows'ta Firefox'u `C:\Program Files\Mozilla Firefox\firefox.exe` konumunda bekler ve geckodriver'ı Selenium Manager ile indirir. Diğer sistemlerde test dosyalarındaki `firefoxBinary` değerini değiştirin.
 
 ### Proje yapısı
 

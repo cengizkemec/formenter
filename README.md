@@ -187,9 +187,10 @@ The E2E test launches a real Firefox, installs the built ZIP temporarily and ver
 ```bash
 node node_modules/web-ext/bin/web-ext.js build
 node tests/e2e.mjs
+npm run test:production   # closed shadow root + Ctrl+1 in the real production ZIP
 ```
 
-It expects Firefox at `C:\Program Files\Mozilla Firefox\firefox.exe` on Windows and uses Selenium Manager to obtain geckodriver. Adjust `firefoxBinary` in `tests/e2e.mjs` for other systems.
+It expects Firefox at `C:\Program Files\Mozilla Firefox\firefox.exe` on Windows and uses Selenium Manager to obtain geckodriver. Adjust `firefoxBinary` in the test files for other systems.
 
 ### Project layout
 

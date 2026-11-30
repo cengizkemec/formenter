@@ -15,6 +15,7 @@
   "scripts": {
     "test": "node --test tests/core.test.js",
     "test:e2e": "node tests/e2e.mjs",
+    "test:production": "node tests/production-smoke.mjs",
     "check": "node --check shared/core.js && node --check shared/i18n.js && node --check content-style.js && node --check content.js && node --check background.js && node --check options/options.js && node --check popup/popup.js",
     "icons": "node scripts/make-icons.js",
     "lint": "web-ext lint",
