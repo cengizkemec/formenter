@@ -1363,6 +1363,18 @@
       return { ok: false, error: 'disabled' };
     }
 
+    if (message.type === 'ui:insert-item') {
+      const item = IFE.parseLine(message.raw || '');
+      if (item.type !== 'item') return { ok: false, error: 'invalid' };
+      const field = getTextField(document.activeElement) || lastField;
+      if (!field) {
+        showToast(t('toastNoField'));
+        return { ok: false, error: 'no-field' };
+      }
+      await insertItem(field, item, { ctrl: false, shift: false });
+      return { ok: true };
+    }
+
     if (message.type === 'ui:open-menu') {
       const field = getTextField(document.activeElement) || lastField || firstMarkedField();
       if (!field) {

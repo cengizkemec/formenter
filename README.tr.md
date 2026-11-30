@@ -9,9 +9,9 @@
 
 [English](README.md) · [İndir](https://github.com/cengizkemec/formenter/releases/latest) · [Hata bildir](https://github.com/cengizkemec/formenter/issues)
 
-<img src="docs/menu.png" alt="Demo formunun yanında açılmış Formenter menüsü" width="900">
+<img src="docs/menu.png" alt="Demo formunun yanında açılmış Formenter hazır metin menüsü" width="900">
 
-Formenter, düzenlenebilir her metin alanının yanına küçük mavi bir ok ekler. Oka tıklayın, kayıtlı bir metni seçin; metin alanına yazılsın. Yazmaya, sekme değiştirmeye veya hesap açmaya gerek yok.
+Formenter, düzenlenebilir her metin alanının yanına küçük mavi bir ok ekler. Oka tıklayın, önceden hazırladığınız metinlerden birini seçin; alana yazılsın. Alan eşleştirmesi veya otomatik form tahmini yoktur: aynı hazır metin menüsü her alanda açılır; böylece bir yanıt, imza, adres veya istediğiniz herhangi bir metni ihtiyacınız olan alana koyabilirsiniz. Yazmaya, sekme değiştirmeye veya hesap açmaya gerek yok.
 
 Klasik **InFormEnter+** akışından esinlenen, temiz odalı, MIT lisanslı bir uygulamadır. Orijinal eklentinin kodu, ikonları veya başka varlıkları kullanılmamıştır; yazarıyla bağlantılı değildir ve onun tarafından onaylanmamıştır.
 
@@ -38,7 +38,7 @@ Klasik **InFormEnter+** akışından esinlenen, temiz odalı, MIT lisanslı bir 
 ### GitHub sürümü
 
 1. [Son sürümü](https://github.com/cengizkemec/formenter/releases/latest) açın.
-2. `formenter-1.0.0.xpi` dosyasını indirin.
+2. `formenter-1.0.1.xpi` dosyasını indirin.
 3. Dosyayı Firefox'ta açıp kurulumu onaylayın.
 
 Sürüme eklenen XPI, Mozilla tarafından imzalanmış sürümdür; standart Firefox'a kurulur. Bir sürümde yalnızca imzasız ZIP varsa (örneğin yeni sürüm AMO incelemesindeyken) aşağıdaki geçici yükleme yöntemini kullanın.
@@ -101,7 +101,7 @@ Profildaki her satır bir menü öğesi olur. Her şey düz metindir ve yazdık�
 | `##` | Eklenecek metni menü adından ayırır. | `1234##Gizli kodum` menüde “Gizli kodum” görünür, alana `1234` yazılır. |
 | `@@` | Textarea içinde satır sonu ekler. | `1. satır@@2. satır` |
 | `---` | Menüye ayırıcı çizgi ekler. | `---` |
-| `~~` | Sıralı alanlar için değerleri ayırır. | `kullanici_adi~~sifre##Kullanıcı adı + şifre` |
+| `~~` | Sıralı alanlar için değerleri ayırır. | `Birinci hazır metin~~İkinci hazır metin` |
 
 ### Makrolar
 
@@ -115,7 +115,7 @@ Makrolar öğe eklendiğinde çözümlenir. Birlikte kullanılabilirler.
 | `$GeneratePassword,U,L,N,S,X,C$` | Büyük/küçük harf, rakam ve sembol; `X` benzer karakterleri (`O 0 I l 1`) atlar; `C` sonucu panoya kopyalar. |
 | `$GeneratePassword,S9!?%*(+=CommaDollar$` | `!?%*(+=,$` kümesinden 9 sembol (`Comma` = `,`, `Dollar` = `$`). |
 | `$LastPassword$` | Bu tarayıcı oturumunda üretilen son şifreyi tekrarlar. |
-| `$OldText$` | Alanın mevcut metnini ekler; örn. `Adım $OldText$`. |
+| `$OldText$` | Alanın mevcut metnini ekler; örn. `Merhaba, $OldText$`. |
 | `$ClipboardText$` | Pano metnini ekler. Panoya yalnızca bu makro kullanıldığında erişilir. |
 | `$RandomText,Saygılarımla,En iyi dileklerimle$` | Rastgele bir varyant ekler. |
 | `$Big$`, `$Bold$`, `$Red$`, `$Green$`, `$Blue$` | Yalnızca menü öğesini biçimlendirir; alana yazılmaz. |
@@ -123,14 +123,15 @@ Makrolar öğe eklendiğinde çözümlenir. Birlikte kullanılabilirler.
 Örnek profil:
 
 ```text
-Adım Soyadım##Ad Soyad
-ornek@eposta.com##E-posta
-+90 555 000 00 00##Telefon
-Adresim@@Şehir, Ülke##Adres
+Merhaba! Size nasıl yardımcı olabilirim?
+Saygılarımla,
+Adresim: Örnek Mah. 123
 ---
 $GeneratePassword,16$##Şifre oluştur
-kullanici_adi~~sifre##Kullanıcı adı + şifre
+Birinci hazır metin~~İkinci hazır metin
 ```
+
+Bir satıra `##` ile kısa menü adı verebilirsiniz (ör. `Merhaba! Size nasıl yardımcı olabilirim?##Karşılama`) veya metnin kendisinin menüde görünmesini sağlayabilirsiniz.
 
 ## Profiller ve depolama
 

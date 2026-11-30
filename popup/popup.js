@@ -14,6 +14,8 @@
     profileSelect: $('profileSelect'),
     profileCount: $('profileCount'),
     syncBadge: $('syncBadge'),
+    textList: $('textList'),
+    noTexts: $('noTexts'),
     openMenu: $('openMenu'),
     error: $('error'),
     optionsBtn: $('optionsBtn'),
@@ -61,6 +63,7 @@
       }
       state = response.state;
       renderProfileMeta();
+      renderTexts();
     });
 
     els.openMenu.addEventListener('click', async function () {
@@ -112,6 +115,68 @@
     }
     els.profileSelect.disabled = state.profiles.length <= 1;
     renderProfileMeta();
+    renderTexts();
+  }
+
+  function renderTexts() {
+    if (!state) return;
+    els.textList.textContent = '';
+    const active = IFE.activeProfile(state);
+    const items = active
+      ? active.lines.map(IFE.parseLine).filter(function (item) {
+          return item.type === 'item';
+        })
+      : [];
+
+    els.noTexts.classList.toggle('hidden', items.length > 0);
+    for (const item of items.slice(0, 50)) {
+      const li = document.createElement('li');
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'text-item' + (item.styles.length ? ' ' + item.styles.join(' ') : '');
+      const label = document.createElement('span');
+      label.className = 'label';
+      label.textContent = IFE.menuLabel(item, t);
+      button.appendChild(label);
+
+      if (item.segments.length > 1) {
+        const meta = document.createElement('span');
+        meta.className = 'meta';
+        meta.textContent = t('menuFieldsMeta', { n: item.segments.length });
+        button.appendChild(meta);
+      }
+
+      button.addEventListener('click', function () {
+        insertPreparedText(item.raw);
+      });
+      li.appendChild(button);
+      els.textList.appendChild(li);
+    }
+  }
+
+  async function insertPreparedText(raw) {
+    hideError();
+    try {
+      const tabs = await browser.tabs.query({ active: true, currentWindow: true });
+      const tab = tabs && tabs[0];
+      if (!tab || typeof tab.id !== 'number') {
+        showError(t('popupNoPage'));
+        return;
+      }
+      const response = await browser.tabs.sendMessage(tab.id, {
+        type: 'ui:insert-item',
+        raw: raw
+      });
+      if (!response || !response.ok) {
+        if (response && response.error === 'no-field') showError(t('popupNoField'));
+        else if (response && response.error === 'disabled') showError(t('menuDisabled'));
+        else showError(t('popupNoPage'));
+        return;
+      }
+      window.close();
+    } catch (_) {
+      showError(t('popupNoPage'));
+    }
   }
 
   function renderProfileMeta() {
@@ -128,11 +193,11 @@
 
   function showError(message) {
     els.error.textContent = message;
-    els.error.hidden = false;
+    els.error.classList.remove('hidden');
   }
 
   function hideError() {
-    els.error.hidden = true;
+    els.error.classList.add('hidden');
     els.error.textContent = '';
   }
 

@@ -9,9 +9,9 @@
 
 [Türkçe](README.tr.md) · [Download](https://github.com/cengizkemec/formenter/releases/latest) · [Report a bug](https://github.com/cengizkemec/formenter/issues)
 
-<img src="docs/menu.png" alt="Formenter menu open next to a demo account form" width="900">
+<img src="docs/menu.png" alt="Formenter prepared-text menu open next to a demo reply form" width="900">
 
-Formenter adds a small blue arrow to every editable text field. Click it, choose a saved snippet, and the text is inserted into the field. There is no typing, no switching tabs, and no account to create.
+Formenter adds a small blue arrow to every editable text field. Click it, choose one of the texts you prepared in advance, and it is inserted into the field. There is no field mapping and no automatic form guessing: the same prepared-text menu opens on every field, so a reply, signature, address or any other snippet can go wherever you need it. No typing, no switching tabs, and no account to create.
 
 It is a clean-room, MIT-licensed implementation inspired by the classic **InFormEnter+** workflow. It does not contain code, icons, or other assets from the original extension, and it is not affiliated with or endorsed by its author.
 
@@ -38,7 +38,7 @@ Install the signed, reviewed version from [addons.mozilla.org/firefox/addon/form
 ### GitHub release
 
 1. Open the [latest release](https://github.com/cengizkemec/formenter/releases/latest).
-2. Download `formenter-1.0.0.xpi`.
+2. Download `formenter-1.0.1.xpi`.
 3. Open the file in Firefox and confirm the installation.
 
 The XPI attached to the release is the Mozilla-signed build, so it installs in standard Firefox. If a release contains only the unsigned ZIP (for example while a new version is in AMO review), use the temporary load method below.
@@ -101,7 +101,7 @@ Each line in a profile becomes one menu item. Everything is plain text and saved
 | `##` | Separates the inserted text from the menu label. | `1234##My secret code` shows “My secret code” and inserts `1234`. |
 | `@@` | Inserts a line break in a textarea. | `Line 1@@Line 2` |
 | `---` | Adds a separator line to the menu. | `---` |
-| `~~` | Separates values for sequential fields. | `my_login~~my_password##Login + password` |
+| `~~` | Separates values for sequential fields. | `First prepared text~~Second prepared text` |
 
 ### Macros
 
@@ -115,7 +115,7 @@ Macros are resolved when an item is inserted. They can be combined.
 | `$GeneratePassword,U,L,N,S,X,C$` | Uppercase, lowercase, digits and symbols; `X` avoids `O 0 I l 1`; `C` copies the result to the clipboard. |
 | `$GeneratePassword,S9!?%*(+=CommaDollar$` | 9 symbols from the custom set `!?%*(+=,$` (`Comma` = `,`, `Dollar` = `$`). |
 | `$LastPassword$` | Repeats the last password generated in this browser session. |
-| `$OldText$` | Includes the field's current text, e.g. `My name is $OldText$`. |
+| `$OldText$` | Includes the field's current text, e.g. `Hello, $OldText$`. |
 | `$ClipboardText$` | Inserts the clipboard text. Access is requested only when this macro is used. |
 | `$RandomText,Sincerely,Best regards,Yours faithfully$` | Inserts one random variant. |
 | `$Big$`, `$Bold$`, `$Red$`, `$Green$`, `$Blue$` | Style the menu item only; the macro is not inserted. |
@@ -123,14 +123,15 @@ Macros are resolved when an item is inserted. They can be combined.
 Example profile:
 
 ```text
-My name##Name
-john.doe@example.com##Email
-+1 555 010 0000##Phone
-My address@@City, Country##Address
+Hello! How can I help you?
+Best regards,
+My address: 123 Example Street
 ---
 $GeneratePassword,16$##Generate password
-my_login~~my_password##Login + password
+First prepared text~~Second prepared text
 ```
+
+You can give a line a short menu name with `##` (for example `Hello! How can I help you?##Greeting`) or let the text itself appear in the menu.
 
 ## Profiles and storage
 

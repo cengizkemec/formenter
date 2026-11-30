@@ -11,7 +11,7 @@
   try {
     manifestVersion = global.browser.runtime.getManifest().version;
   } catch (_) {}
-  IFE.VERSION = manifestVersion || '1.0.0';
+  IFE.VERSION = manifestVersion || '1.0.1';
   IFE.SCHEMA_VERSION = 1;
   IFE.MAX_PROFILES = 64;
   IFE.MAX_LINES = 500;
@@ -148,23 +148,21 @@
   function defaultLines(lang) {
     if (lang === 'tr') {
       return [
-        'Adım Soyadım##Ad Soyad',
-        'ornek@eposta.com##E-posta',
-        '+90 555 000 00 00##Telefon',
-        'Adresim@@Şehir, Ülke##Adres',
+        'Merhaba! Size nasıl yardımcı olabilirim?',
+        'Saygılarımla,',
+        'Adresim: Örnek Mah. 123',
         '---',
-        '$GeneratePassword,16$##Şifre oluştur (16 karakter)',
-        'kullanici_adi~~sifre##Kullanıcı adı + şifre'
+        '$GeneratePassword,16$##Şifre oluştur',
+        'Birinci hazır metin~~İkinci hazır metin'
       ];
     }
     return [
-      'My name##Name',
-      'john.doe@example.com##Email',
-      '+1 555 010 0000##Phone',
-      'My address@@City, Country##Address',
+      'Hello! How can I help you?',
+      'Best regards,',
+      'My address: 123 Example Street',
       '---',
-      '$GeneratePassword,16$##Generate password (16 chars)',
-      'my_login~~my_password##Login + password'
+      '$GeneratePassword,16$##Generate password',
+      'First prepared text~~Second prepared text'
     ];
   }
 
@@ -172,7 +170,7 @@
     const now = Date.now();
     return {
       id: randomId('p'),
-      name: name || (lang === 'tr' ? 'Kişisel' : 'Personal'),
+      name: name || (lang === 'tr' ? 'Hazır metinler' : 'Prepared texts'),
       lines: defaultLines(lang),
       createdAt: now,
       updatedAt: now

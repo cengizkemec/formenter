@@ -153,7 +153,7 @@ test('manifest is a valid Firefox MV3 manifest with existing assets', () => {
   const manifest = JSON.parse(fs.readFileSync(path.join(root, 'manifest.json'), 'utf8'));
   assert.equal(manifest.manifest_version, 3);
   assert.equal(manifest.name, '__MSG_extName__');
-  assert.equal(manifest.version, '1.0.0');
+  assert.match(manifest.version, /^\d+\.\d+\.\d+$/);
   assert.equal(manifest.background.scripts[0], 'shared/core.js');
   assert.equal(manifest.background.service_worker, undefined);
   assert.equal(manifest.browser_specific_settings.gecko.id, 'formenter@cengizkemec.github.io');

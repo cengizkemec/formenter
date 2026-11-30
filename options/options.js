@@ -83,7 +83,7 @@
       showToast(IFE.makeT('en')('menuError'));
       els.profileLines.disabled = true;
       els.profileName.disabled = true;
-      els.selectHint.hidden = false;
+      els.selectHint.classList.remove('hidden');
     }
   }
 
@@ -214,7 +214,7 @@
     }
 
     els.newProfile.disabled = app.state.profiles.length >= IFE.MAX_PROFILES;
-    els.maxProfilesNote.hidden = app.state.profiles.length < IFE.MAX_PROFILES;
+    els.maxProfilesNote.classList.toggle('hidden', app.state.profiles.length < IFE.MAX_PROFILES);
     els.maxProfilesNote.textContent = app.t('maxProfiles', { n: IFE.MAX_PROFILES });
   }
 
@@ -233,8 +233,8 @@
       els.profileLines.value = '';
       els.profileName.disabled = true;
       els.profileLines.disabled = true;
-      els.selectHint.hidden = false;
-      els.activeBadge.hidden = true;
+      els.selectHint.classList.remove('hidden');
+      els.activeBadge.classList.add('hidden');
       els.makeActive.disabled = true;
       els.deleteProfile.disabled = true;
       return;
@@ -244,10 +244,10 @@
     els.profileLines.disabled = false;
     els.profileName.value = profile.name;
     els.profileLines.value = profile.lines.join('\n');
-    els.selectHint.hidden = true;
+    els.selectHint.classList.add('hidden');
 
     const isActive = profile.id === app.state.activeProfileId;
-    els.activeBadge.hidden = !isActive;
+    els.activeBadge.classList.toggle('hidden', !isActive);
     els.makeActive.disabled = isActive;
     els.deleteProfile.disabled = app.state.profiles.length <= 1;
     els.activeBadge.textContent = app.t('activeBadge');
@@ -329,8 +329,8 @@
     });
 
     els.previewList.textContent = '';
-    els.previewEmpty.hidden = items.length > 0;
-    els.previewMore.hidden = items.length <= 12;
+    els.previewEmpty.classList.toggle('hidden', items.length > 0);
+    els.previewMore.classList.toggle('hidden', items.length <= 12);
     if (items.length > 12) {
       els.previewMore.textContent = app.t('previewMore', { n: items.length - 12 });
     }
@@ -698,7 +698,7 @@
     els.storageBar.style.width = Math.max(percent, bytes > 0 ? 2 : 0) + '%';
     const closeToLimit = app.settings.syncEnabled && percent >= 80;
     els.storageBar.classList.toggle('danger', closeToLimit);
-    els.storageWarning.hidden = !(closeToLimit || (app.settings.syncEnabled && oversized));
+    els.storageWarning.classList.toggle('hidden', !(closeToLimit || (app.settings.syncEnabled && oversized)));
   }
 
   async function copyText(text) {

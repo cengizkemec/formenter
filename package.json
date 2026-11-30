@@ -1,6 +1,6 @@
 {
   "name": "formenter",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "Formenter — open-source advanced form filler for Firefox, inspired by InFormEnter+.",
   "license": "MIT",

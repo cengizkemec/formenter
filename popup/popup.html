@@ -11,7 +11,7 @@
       <img src="../icons/icon48.png" alt="" width="36" height="36" />
       <div class="pop-title">
         <h1>Formenter</h1>
-        <p data-i18n="popupSubtitle">Advanced form filler</p>
+        <p data-i18n="popupSubtitle">Prepared texts, one click away</p>
       </div>
       <label class="switch" title="Enabled">
         <input id="enabledToggle" type="checkbox" />
@@ -27,8 +27,12 @@
         <span id="syncBadge" class="sync-badge"></span>
       </div>
 
-      <button id="openMenu" class="btn primary block" type="button" data-i18n="popupOpenMenu">Open menu for the last field</button>
-      <p class="hint" data-i18n="popupHint">Click the blue arrow next to any text field.</p>
+      <h2 class="pop-section-title" data-i18n="popupTextsTitle">Prepared texts</h2>
+      <ul id="textList" class="text-list"></ul>
+      <p id="noTexts" class="muted hidden" data-i18n="popupNoTexts">No prepared texts in this profile yet.</p>
+
+      <button id="openMenu" class="btn primary block" type="button" data-i18n="popupOpenMenu">Open prepared texts for the last field</button>
+      <p class="hint" data-i18n="popupHint">Click the blue arrow next to any field, or choose a text here.</p>
       <p id="error" class="error hidden" role="alert"></p>
     </main>
 

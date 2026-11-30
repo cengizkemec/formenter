@@ -2,6 +2,16 @@
 
 All notable changes to Formenter are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.0.1] — 2026-11-30
+
+### Changed
+
+- Made the prepared-text workflow explicit: generic sample texts instead of name/email/phone labels.
+- Renamed “Profile items” to “Prepared texts” in English and Turkish, and updated the options copy.
+- Added a prepared-text list to the toolbar popup; a text can be inserted into the last focused field without opening the page menu.
+- Refreshed the demo, screenshots and README examples around prepared texts.
+- Version 1.0.1 supersedes 1.0.0 for the Mozilla Add-ons review.
+
 ## [1.0.0] — 2026-11-30
 
 First public release.

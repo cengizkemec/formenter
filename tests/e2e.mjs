@@ -2,7 +2,7 @@
  * End-to-end smoke test in a real Firefox with the built extension.
  * Usage: node tests/e2e.mjs
  *
- * Requires a built package at web-ext-artifacts/formenter-1.0.0.zip
+ * Requires a built package at web-ext-artifacts/formenter-1.0.1.zip
  * and a local Firefox installation. Selenium Manager fetches geckodriver.
  */
 import assert from 'node:assert/strict';
@@ -18,7 +18,7 @@ process.env.MOZ_REMOTE_ALLOW_SYSTEM_ACCESS = '1';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.join(__dirname, '..');
-const zipPath = path.join(root, 'web-ext-artifacts', 'formenter-1.0.0.zip');
+const zipPath = path.join(root, 'web-ext-artifacts', 'formenter-1.0.1.zip');
 const docsDir = path.join(root, 'docs');
 const firefoxBinary = 'C:\\Program Files\\Mozilla Firefox\\firefox.exe';
 const EXT_ID = 'formenter@cengizkemec.github.io';
@@ -34,7 +34,7 @@ const demoHtml = `<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Formenter demo — Account details</title>
+<title>Formenter demo — Reply composer</title>
 <style>
   * { box-sizing: border-box; }
   body {
@@ -91,43 +91,43 @@ const demoHtml = `<!DOCTYPE html>
     <aside class="aside">
       <div class="mark">F</div>
       <h2>Formenter</h2>
-      <p>Reusable snippets for every field. Click the blue arrow, pick an item, done.</p>
+      <p>Your prepared texts, one click away. Click the blue arrow, pick a text, done.</p>
       <ul>
+        <li>Ready-made replies and signatures</li>
         <li>Profiles for personal and work</li>
         <li>Firefox Sync support</li>
-        <li>Password generator</li>
         <li>Turkish + English UI</li>
       </ul>
     </aside>
     <main class="card">
-      <h1>Account details</h1>
-      <p class="sub">Demo form for the Formenter smoke test and documentation screenshot.</p>
+      <h1>Reply composer</h1>
+      <p class="sub">A normal web form. Formenter inserts your prepared texts wherever you click.</p>
       <form id="demoForm" autocomplete="off">
         <div class="grid">
           <div class="full">
-            <label for="fullName">Full name</label>
-            <input id="fullName" name="fullName" type="text" placeholder="Jane Doe">
+            <label for="fullName">To</label>
+            <input id="fullName" name="fullName" type="text" placeholder="recipient@example.com">
           </div>
           <div>
-            <label for="email">Email</label>
-            <input id="email" name="email" type="email" placeholder="jane@example.com">
+            <label for="email">Subject</label>
+            <input id="email" name="email" type="text" placeholder="Re: your request">
           </div>
           <div>
-            <label for="phone">Phone</label>
-            <input id="phone" name="phone" type="tel" placeholder="+1 555 010 0000">
+            <label for="phone">Message</label>
+            <input id="phone" name="phone" type="text" placeholder="Type a message…">
           </div>
           <div class="full">
-            <label for="address">Address</label>
-            <input id="address" name="address" type="text" placeholder="Street, city, country">
+            <label for="address">Internal note</label>
+            <input id="address" name="address" type="text" placeholder="Optional internal note">
           </div>
           <div class="full">
-            <label for="message">Message</label>
-            <textarea id="message" name="message" placeholder="Anything else?"></textarea>
+            <label for="message">Additional text</label>
+            <textarea id="message" name="message" placeholder="Another field for a ready-made text…"></textarea>
           </div>
         </div>
         <div class="actions">
-          <button class="submit" type="submit">Save account</button>
-          <span class="note">No data leaves this page.</span>
+          <button class="submit" type="submit">Send reply</button>
+          <span class="note">Demo only — nothing is sent.</span>
         </div>
       </form>
     </main>
@@ -254,7 +254,7 @@ async function prepareTestBuild() {
   );
   assert.notEqual(patched, content, 'test build must open the shadow root for automation');
   zip.file('content.js', patched);
-  const output = path.join(root, 'web-ext-artifacts', 'formenter-1.0.0-e2e.zip');
+  const output = path.join(root, 'web-ext-artifacts', 'formenter-1.0.1-e2e.zip');
   fs.writeFileSync(output, await zip.generateAsync({ type: 'nodebuffer' }));
   return output;
 }
@@ -317,33 +317,35 @@ async function main() {
   await waitFor(async () => (await markerCount()) === 5, 15000, 'five field markers should appear');
   console.log('markers:', await markerCount());
 
+  const greeting = 'Hello! How can I help you?';
   await openMenuForMarker(0);
   const labels = await itemLabels();
-  assert.ok(labels.includes('Name'), 'English sample profile should be active');
-  assert.ok(labels.includes('Login + password'));
-  assert.ok(labels.includes('Generate password (16 chars)'));
+  assert.ok(labels.includes(greeting), 'English prepared texts should be active');
+  assert.ok(labels.includes('Best regards,'));
+  assert.ok(labels.includes('Generate password'));
+  assert.ok(labels.includes('First prepared text | Second prepared text'));
   await screenshot('menu.png');
 
-  await clickMenuItem('Name');
-  await waitFor(async () => (await fieldValue('fullName')) === 'My name', 5000, 'Name item should fill the field');
+  await clickMenuItem(greeting);
+  await waitFor(async () => (await fieldValue('fullName')) === greeting, 5000, 'prepared text should fill the field');
   console.log('single insertion ok');
 
   await openMenuForMarker(1);
-  await clickMenuItem('Login + password');
-  await waitFor(async () => (await fieldValue('email')) === 'my_login', 5000, 'multi-fill first segment');
-  assert.equal(await fieldValue('phone'), 'my_password');
+  await clickMenuItem('First prepared text | Second prepared text');
+  await waitFor(async () => (await fieldValue('email')) === 'First prepared text', 5000, 'multi-fill first segment');
+  assert.equal(await fieldValue('phone'), 'Second prepared text');
   console.log('multi-field insertion ok');
 
   await openMenuForMarker(4);
-  await clickMenuItem('Generate password (16 chars)');
+  await clickMenuItem('Generate password');
   await waitFor(async () => (await fieldValue('message')).length === 16, 5000, 'password macro should insert 16 chars');
   console.log('password macro ok');
 
   for (const id of ['fullName', 'email', 'phone', 'address', 'message']) await setFieldValue(id, '');
   await openMenuForMarker(0);
-  await clickMenuItem('Name', { shift: true });
-  await waitFor(async () => (await fieldValue('message')) === 'My name', 5000, 'shift should fill fields below');
-  assert.equal(await fieldValue('email'), 'My name');
+  await clickMenuItem(greeting, { shift: true });
+  await waitFor(async () => (await fieldValue('message')) === greeting, 5000, 'shift should fill fields below');
+  assert.equal(await fieldValue('email'), greeting);
   console.log('shift fill ok');
 
   await driver.executeScript(
@@ -353,8 +355,8 @@ async function main() {
      el.setSelectionRange(6, 11);`
   );
   await openMenuForMarker(0);
-  await clickMenuItem('Name', { ctrl: true });
-  await waitFor(async () => (await fieldValue('fullName')) === 'Hello My name', 5000, 'ctrl should insert at cursor');
+  await clickMenuItem('Best regards,', { ctrl: true });
+  await waitFor(async () => (await fieldValue('fullName')) === 'Hello Best regards,', 5000, 'ctrl should insert at cursor');
   console.log('ctrl insert ok');
 
   await setFieldValue('phone', '555-1234');
@@ -388,11 +390,26 @@ async function main() {
   assert.ok(uuid, 'extension UUID should be available for options page');
 
   console.log('open options page...');
+  const demoHandle = await driver.getWindowHandle();
+  await driver.switchTo().newWindow('tab');
+  const optionsHandle = await driver.getWindowHandle();
   await driver.get(`moz-extension://${uuid}/options/options.html`);
   await waitFor(async () => (await driver.findElements(By.css('#profileList button'))).length >= 1, 12000);
   await waitFor(async () => (await driver.findElement(By.id('profileName'))).getAttribute('value') !== '');
   await driver.manage().window().setRect({ width: 1280, height: 1180, x: 0, y: 0 });
   await screenshot('options.png');
+
+  const insertResponse = await driver.executeScript(async () => {
+    const tabs = await browser.tabs.query({});
+    const demo = tabs.find((tab) => tab.url && tab.url.startsWith('http://127.0.0.1'));
+    if (!demo) return { ok: false, error: 'no-demo-tab' };
+    return browser.tabs.sendMessage(demo.id, { type: 'ui:insert-item', raw: 'Best regards,' });
+  });
+  assert.equal(insertResponse && insertResponse.ok, true, 'extension page should insert a prepared text');
+  await driver.switchTo().window(demoHandle);
+  await waitFor(async () => (await fieldValue('phone')) === 'Best regards,', 6000, 'popup-style insertion should fill the last field');
+  await driver.switchTo().window(optionsHandle);
+  console.log('extension-page text insertion ok');
 
   await driver.findElement(By.id('newProfile')).click();
   await waitFor(async () => (await driver.findElements(By.css('#profileList button'))).length === 2, 8000);
@@ -403,6 +420,25 @@ async function main() {
     return status === 'Saved';
   }, 8000, 'profile name should autosave');
   console.log('options autosave ok');
+
+  const profileButtons = await driver.findElements(By.css('#profileList button'));
+  let switchedBack = false;
+  for (const button of profileButtons) {
+    if ((await button.getText()).includes('Prepared texts')) {
+      await button.click();
+      switchedBack = true;
+      break;
+    }
+  }
+  assert.equal(switchedBack, true, 'the prepared texts profile should still exist');
+  await waitFor(
+    async () => (await driver.executeScript("return document.getElementById('profileName').value")) === 'Prepared texts',
+    10000,
+    'the prepared texts profile should be selected'
+  );
+  await driver.findElement(By.id('makeActive')).click();
+  await waitFor(async () => driver.findElement(By.id('activeBadge')).isDisplayed(), 10000);
+  console.log('active profile switch ok');
 
   await driver.findElement(By.id('syncToggle')).click();
   await waitFor(async () => driver.findElement(By.id('syncToggle')).isSelected(), 10000, 'sync should turn on');
@@ -424,8 +460,10 @@ async function main() {
 
   await driver.get(`moz-extension://${uuid}/popup/popup.html`);
   await waitFor(async () => (await driver.findElements(By.css('#profileSelect option'))).length === 2, 8000);
+  await waitFor(async () => (await driver.findElements(By.css('#textList .text-item'))).length >= 5, 8000);
   const openMenuText = await driver.findElement(By.id('openMenu')).getText();
-  assert.ok(openMenuText.includes('menüsünü'), 'popup should be Turkish');
+  assert.ok(openMenuText.includes('metinlerini'), 'popup should be Turkish');
+  assert.ok((await driver.findElements(By.css('#textList .text-item'))).length >= 5, 'popup should list prepared texts');
   await screenshotElement('popup.png', By.tagName('body'));
   console.log('popup ok');
 

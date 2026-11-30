@@ -15,7 +15,7 @@ import firefox from 'selenium-webdriver/firefox.js';
 process.env.MOZ_REMOTE_ALLOW_SYSTEM_ACCESS = '1';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.join(__dirname, '..');
-const zipPath = path.join(root, 'web-ext-artifacts', 'formenter-1.0.0.zip');
+const zipPath = path.join(root, 'web-ext-artifacts', 'formenter-1.0.1.zip');
 const firefoxBinary = 'C:\\Program Files\\Mozilla Firefox\\firefox.exe';
 
 if (!fs.existsSync(zipPath)) {
@@ -65,7 +65,7 @@ try {
   await field.click();
   await driver.actions().keyDown(Key.CONTROL).sendKeys('1').keyUp(Key.CONTROL).perform();
 
-  await driver.wait(async () => (await field.getAttribute('value')) === 'My name', 6000);
+  await driver.wait(async () => (await field.getAttribute('value')) === 'Hello! How can I help you?', 6000);
   console.log('PRODUCTION SMOKE PASSED: closed shadow root + Ctrl+1 insertion');
 } catch (error) {
   console.error('PRODUCTION SMOKE FAILED:', error);
