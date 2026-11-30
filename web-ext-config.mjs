@@ -17,6 +17,7 @@ export default {
     'SECURITY.md',
     'LICENSE',
     'store/**',
+    '.gitattributes',
     'package.json',
     'package-lock.json',
     'web-ext-config.mjs',
