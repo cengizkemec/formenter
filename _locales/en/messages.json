@@ -1,0 +1,17 @@
+{
+  "extName": {
+    "message": "Formenter"
+  },
+  "extDescription": {
+    "message": "Advanced open-source form filler for Firefox, inspired by InFormEnter+."
+  },
+  "actionTitle": {
+    "message": "Formenter"
+  },
+  "cmdOpenMenu": {
+    "message": "Open the Formenter menu for the focused field"
+  },
+  "cmdSaveField": {
+    "message": "Add the focused field to the active profile"
+  }
+}

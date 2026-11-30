@@ -1,0 +1,29 @@
+{
+  "name": "formenter",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Formenter — open-source advanced form filler for Firefox, inspired by InFormEnter+.",
+  "license": "MIT",
+  "homepage": "https://github.com/cengizkemec/formenter",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/cengizkemec/formenter.git"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "node --test tests/",
+    "test:e2e": "node tests/e2e.mjs",
+    "check": "node --check shared/core.js && node --check shared/i18n.js && node --check content-style.js && node --check content.js && node --check background.js && node --check options/options.js && node --check popup/popup.js",
+    "icons": "node scripts/make-icons.js",
+    "lint": "web-ext lint",
+    "build": "web-ext build",
+    "start": "web-ext run"
+  },
+  "devDependencies": {
+    "jszip": "^3.10.2",
+    "selenium-webdriver": "^4.54.0",
+    "web-ext": "^10.8.0"
+  }
+}

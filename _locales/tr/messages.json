@@ -1,0 +1,17 @@
+{
+  "extName": {
+    "message": "Formenter"
+  },
+  "extDescription": {
+    "message": "InFormEnter+ esinli, açık kaynak gelişmiş Firefox form doldurucu."
+  },
+  "actionTitle": {
+    "message": "Formenter"
+  },
+  "cmdOpenMenu": {
+    "message": "Odaklanılan alan için Formenter menüsünü aç"
+  },
+  "cmdSaveField": {
+    "message": "Odaklanılan alanı etkin profile ekle"
+  }
+}

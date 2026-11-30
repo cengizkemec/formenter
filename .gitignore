@@ -1,0 +1,8 @@
+node_modules/
+web-ext-artifacts/
+.web-extension-id
+.amo-upload-uuid
+docs/e2e-failure.png
+*.log
+.DS_Store
+Thumbs.db

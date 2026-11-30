@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Test and lint
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Unit and manifest tests
+        run: npm test
+
+      - name: web-ext lint
+        run: npx web-ext lint
+
+      - name: Build unsigned package
+        run: npx web-ext build
+
+      - name: Upload package artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: formenter-unsigned
+          path: web-ext-artifacts/*.zip
+          if-no-files-found: error

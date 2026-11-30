@@ -1,0 +1,37 @@
+{
+  "default_locale": "en-US",
+  "name": {
+    "en-US": "Formenter",
+    "tr": "Formenter"
+  },
+  "summary": {
+    "en-US": "Save reusable snippets and insert them into any form field with one click.",
+    "tr": "Yeniden kullanılabilir metinleri kaydedin, tek tıkla herhangi bir form alanına ekleyin."
+  },
+  "description": {
+    "en-US": "Formenter adds a small blue arrow to text fields, password fields and textareas. Click it to insert a saved snippet, save the current value as a new snippet, or generate a password. No typing and no account required.\n\nFeatures:\n• Multiple profiles for personal, work or project snippets\n• Optional Firefox Sync support\n• Fill several fields in order, fill fields below with Shift, or insert at the cursor with Ctrl\n• Password generator with character-set and length options\n• Macros for old field text, clipboard text, random text and menu styling\n• Turkish and English interface\n• JSON import/export\n• Context-menu actions and keyboard shortcuts\n\nFormenter is an independent, open-source project inspired by InFormEnter+. It is not affiliated with the original author and contains no original code or assets. No telemetry, no analytics, no network requests.\n\nSource code: https://github.com/cengizkemec/formenter",
+    "tr": "Formenter; metin alanlarına, şifre alanlarına ve textarea'lara küçük mavi bir ok ekler. Oka tıklayarak kayıtlı bir metni ekleyin, mevcut değeri yeni bir öğe olarak kaydedin veya şifre oluşturun. Yazmaya ve hesap açmaya gerek yok.\n\nÖzellikler:\n• Kişisel, iş veya proje metinleri için çoklu profil\n• İsteğe bağlı Firefox Sync desteği\n• Birden çok alanı sırayla doldurma, Shift ile alttaki alanları doldurma, Ctrl ile imleç konumuna ekleme\n• Uzunluk ve karakter türü seçenekleriyle şifre üretici\n• Eski alan metni, pano metni, rastgele metin ve menü biçimlendirme makroları\n• Türkçe ve İngilizce arayüz\n• JSON içe/dışa aktarma\n• Sağ tık menüsü ve klavye kısayolları\n\nFormenter, InFormEnter+ esinli bağımsız ve açık kaynak bir projedir. Orijinal yazarla bağlantılı değildir; orijinal kod veya varlık içermez. Telemetri, analiz ve ağ isteği yoktur.\n\nKaynak kodu: https://github.com/cengizkemec/formenter"
+  },
+  "categories": {
+    "firefox": ["other"],
+    "android": ["other"]
+  },
+  "homepage": {
+    "en-US": "https://github.com/cengizkemec/formenter",
+    "tr": "https://github.com/cengizkemec/formenter"
+  },
+  "support_url": {
+    "en-US": "https://github.com/cengizkemec/formenter/issues",
+    "tr": "https://github.com/cengizkemec/formenter/issues"
+  },
+  "requires_payment": false,
+  "is_experimental": false,
+  "version": {
+    "license": "MIT",
+    "release_notes": {
+      "en-US": "First public release: field markers, profiles, Firefox Sync, multi-field filling, password macros, Turkish/English UI and JSON import/export.",
+      "tr": "İlk herkese açık sürüm: alan işaretleri, profiller, Firefox Sync, çoklu alan doldurma, şifre makroları, Türkçe/İngilizce arayüz ve JSON içe/dışa aktarma."
+    },
+    "approval_notes": "Open-source form filler. Source code and reproducible build instructions: https://github.com/cengizkemec/formenter\n\nPermission justification:\n- <all_urls>: required to place a marker next to editable fields on any website. Field values are processed locally and never transmitted.\n- storage: profiles/settings; storage.sync is used only when the user enables Firefox Sync.\n- contextMenus: adds the Formenter right-click menu.\n- activeTab: the toolbar popup can open the menu on the current tab.\n- clipboardRead: only when the user inserts a snippet containing the $ClipboardText$ macro.\n- clipboardWrite: only when copying a generated password or when a $GeneratePassword,...,C$ macro requests a copy.\n\nThe add-on has no remote code, no network requests, no telemetry and no analytics. data_collection_permissions is declared as none."
+  }
+}

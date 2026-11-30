@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Formenter</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header class="pop-head">
+      <img src="../icons/icon48.png" alt="" width="36" height="36" />
+      <div class="pop-title">
+        <h1>Formenter</h1>
+        <p data-i18n="popupSubtitle">Advanced form filler</p>
+      </div>
+      <label class="switch" title="Enabled">
+        <input id="enabledToggle" type="checkbox" />
+        <span class="slider"></span>
+      </label>
+    </header>
+
+    <main class="pop-main">
+      <label class="block-label" for="profileSelect" data-i18n="popupProfileLabel">Active profile</label>
+      <select id="profileSelect"></select>
+      <div class="profile-meta">
+        <span id="profileCount"></span>
+        <span id="syncBadge" class="sync-badge"></span>
+      </div>
+
+      <button id="openMenu" class="btn primary block" type="button" data-i18n="popupOpenMenu">Open menu for the last field</button>
+      <p class="hint" data-i18n="popupHint">Click the blue arrow next to any text field.</p>
+      <p id="error" class="error hidden" role="alert"></p>
+    </main>
+
+    <footer class="pop-foot">
+      <button id="optionsBtn" class="link" type="button" data-i18n="popupOptions">Options</button>
+      <span id="version"></span>
+    </footer>
+
+    <script src="../shared/core.js"></script>
+    <script src="../shared/i18n.js"></script>
+    <script src="popup.js"></script>
+  </body>
+</html>

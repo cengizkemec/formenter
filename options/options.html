@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Formenter — Options</title>
+    <link rel="icon" href="../icons/icon32.png" />
+    <link rel="stylesheet" href="options.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <img src="../icons/icon48.png" alt="" width="36" height="36" />
+        <div>
+          <h1 data-i18n="optionsTitle">Formenter options</h1>
+          <p data-i18n="optionsSubtitle">Reusable snippets and profiles for every form field.</p>
+        </div>
+      </div>
+      <div class="top-actions">
+        <label class="field-inline" for="languageSelect">
+          <span data-i18n="languageLabel">Language</span>
+          <select id="languageSelect">
+            <option value="auto" data-i18n="languageAuto">Automatic</option>
+            <option value="en">English</option>
+            <option value="tr">Türkçe</option>
+          </select>
+        </label>
+        <label class="switch-row" for="enabledToggle">
+          <span data-i18n="markersLabel">Field markers</span>
+          <span class="switch">
+            <input id="enabledToggle" type="checkbox" />
+            <span class="slider"></span>
+          </span>
+        </label>
+        <label class="switch-row" for="syncToggle">
+          <span data-i18n="syncLabel">Firefox Sync</span>
+          <span class="switch">
+            <input id="syncToggle" type="checkbox" />
+            <span class="slider"></span>
+          </span>
+        </label>
+      </div>
+    </header>
+
+    <main class="layout">
+      <aside class="sidebar">
+        <section class="card">
+          <div class="card-head">
+            <h2 data-i18n="profilesTitle">Profiles</h2>
+            <button id="newProfile" class="btn small" type="button" aria-label="New profile">+</button>
+          </div>
+          <p class="muted" data-i18n="profilesHint">Profiles keep snippets separated by theme.</p>
+          <ul id="profileList" class="profile-list"></ul>
+          <p id="maxProfilesNote" class="muted small hidden"></p>
+        </section>
+
+        <section class="card">
+          <h2 data-i18n="dataTitle">Data</h2>
+          <p class="muted small" data-i18n="syncHint"></p>
+          <div class="storage">
+            <div class="storage-line">
+              <span data-i18n="storageUsage">Storage usage</span>
+              <strong id="storageText">—</strong>
+            </div>
+            <div class="bar"><span id="storageBar"></span></div>
+            <p id="storageWarning" class="warn small hidden" data-i18n="storageWarning"></p>
+          </div>
+
+          <button id="exportBtn" class="btn block" type="button" data-i18n="exportButton">Export profiles</button>
+          <p class="muted small" data-i18n="exportHint"></p>
+
+          <button id="importBtn" class="btn block" type="button" data-i18n="importButton">Import profiles</button>
+          <input id="importFile" type="file" accept="application/json,.json" hidden />
+          <label class="check" for="importMerge">
+            <input id="importMerge" type="checkbox" checked />
+            <span data-i18n="importMerge">Merge imported profiles with existing ones</span>
+          </label>
+          <p class="muted small" data-i18n="importHint"></p>
+
+          <button id="resetBtn" class="btn danger block" type="button" data-i18n="resetData">Reset all data</button>
+          <p class="muted small" data-i18n="resetHint"></p>
+        </section>
+
+        <section class="card about">
+          <h2 data-i18n="aboutTitle">About</h2>
+          <p data-i18n="aboutText"></p>
+          <p class="muted small" id="versionText"></p>
+          <p class="muted small" data-i18n="privacyText"></p>
+          <p>
+            <a id="sourceLink" href="https://github.com/cengizkemec/formenter" target="_blank" rel="noreferrer" data-i18n="sourceCode">Source code on GitHub</a>
+          </p>
+          <p class="muted small" data-i18n="disclaimer"></p>
+        </section>
+      </aside>
+
+      <section class="editor">
+        <div class="card">
+          <div class="editor-head">
+            <div class="grow">
+              <label for="profileName" data-i18n="profileNameLabel">Profile name</label>
+              <input id="profileName" type="text" maxlength="80" autocomplete="off" />
+            </div>
+            <span id="activeBadge" class="badge hidden" data-i18n="activeBadge">In marker menu</span>
+            <button id="makeActive" class="btn" type="button" data-i18n="makeActive"></button>
+            <button id="deleteProfile" class="btn danger" type="button" data-i18n="deleteProfile">Delete</button>
+          </div>
+
+          <div class="lines-head">
+            <label for="profileLines" data-i18n="linesLabel">Profile items</label>
+            <span class="meta">
+              <span id="itemCount"></span>
+              <span aria-hidden="true">·</span>
+              <span id="charCount"></span>
+              <span aria-hidden="true">·</span>
+              <span id="saveStatus"></span>
+            </span>
+          </div>
+          <textarea
+            id="profileLines"
+            spellcheck="false"
+            wrap="off"
+            data-i18n-placeholder="linesPlaceholder"
+          ></textarea>
+          <p id="selectHint" class="muted hidden" data-i18n="selectProfileHint"></p>
+        </div>
+
+        <div class="two-col">
+          <details class="card" open>
+            <summary data-i18n="syntaxTitle">Line syntax</summary>
+            <p class="muted" data-i18n="syntaxIntro"></p>
+            <ul class="syntax-list">
+              <li><code>##</code><span data-i18n="syntaxHash"></span></li>
+              <li><code>@@</code><span data-i18n="syntaxNewline"></span></li>
+              <li><code>---</code><span data-i18n="syntaxSeparator"></span></li>
+              <li><code>~~</code><span data-i18n="syntaxMulti"></span></li>
+            </ul>
+          </details>
+
+          <details class="card">
+            <summary data-i18n="macrosTitle">Macros</summary>
+            <p class="muted" data-i18n="macrosIntro"></p>
+            <ul class="syntax-list macro-list">
+              <li data-i18n="macroPassword"></li>
+              <li data-i18n="macroLastPassword"></li>
+              <li data-i18n="macroOldText"></li>
+              <li data-i18n="macroClipboard"></li>
+              <li data-i18n="macroRandom"></li>
+              <li data-i18n="macroStyles"></li>
+            </ul>
+          </details>
+        </div>
+
+        <div class="card">
+          <h2 data-i18n="previewTitle">Menu preview</h2>
+          <ul id="previewList" class="preview-list"></ul>
+          <p id="previewEmpty" class="muted hidden" data-i18n="previewEmpty"></p>
+          <p id="previewMore" class="muted small hidden"></p>
+        </div>
+
+        <div class="card">
+          <h2 data-i18n="passwordTitle">Password defaults</h2>
+          <p class="muted" data-i18n="passwordHint"></p>
+          <div class="pw-grid">
+            <label for="pwLength">
+              <span data-i18n="passwordLength">Length</span>
+              <input id="pwLength" type="number" min="6" max="64" step="1" />
+            </label>
+            <label class="check" for="pwUpper">
+              <input id="pwUpper" type="checkbox" />
+              <span data-i18n="passwordUpper">Uppercase letters</span>
+            </label>
+            <label class="check" for="pwLower">
+              <input id="pwLower" type="checkbox" />
+              <span data-i18n="passwordLower">Lowercase letters</span>
+            </label>
+            <label class="check" for="pwDigits">
+              <input id="pwDigits" type="checkbox" />
+              <span data-i18n="passwordDigits">Digits</span>
+            </label>
+            <label class="check" for="pwSymbols">
+              <input id="pwSymbols" type="checkbox" />
+              <span data-i18n="passwordSymbols">Symbols</span>
+            </label>
+            <label class="check wide" for="pwSimilar">
+              <input id="pwSimilar" type="checkbox" />
+              <span data-i18n="passwordExcludeSimilar">Avoid similar characters</span>
+            </label>
+          </div>
+          <div class="pw-row">
+            <button id="pwGenerate" class="btn primary" type="button" data-i18n="passwordGenerate">Generate and copy</button>
+            <output id="pwOutput" class="pw-output" spellcheck="false"></output>
+          </div>
+        </div>
+
+        <p class="footer" data-i18n="optionsFooter"></p>
+      </section>
+    </main>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+    <script src="../shared/core.js"></script>
+    <script src="../shared/i18n.js"></script>
+    <script src="options.js"></script>
+  </body>
+</html>
