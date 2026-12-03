@@ -323,7 +323,9 @@ async function updateSettings(patch) {
     schemaVersion: IFE.SCHEMA_VERSION
   });
 
-  if (candidate.uiLanguage !== previous.uiLanguage) {
+  const sitesChanged =
+    candidate.siteAccess !== previous.siteAccess || candidate.sites.join('\n') !== previous.sites.join('\n');
+  if (candidate.uiLanguage !== previous.uiLanguage || sitesChanged) {
     await rebuildContextMenus(candidate);
   }
 
@@ -450,30 +452,38 @@ async function rebuildContextMenus(settings) {
     await browser.contextMenus.removeAll();
   } catch (_) {}
 
-  browser.contextMenus.create({
+  const urlPatterns = current.siteAccess === 'allowlist' ? IFE.sitePatterns(current) : null;
+  if (urlPatterns && !urlPatterns.length) return;
+
+  const create = function (properties) {
+    if (urlPatterns) properties.documentUrlPatterns = urlPatterns;
+    browser.contextMenus.create(properties);
+  };
+
+  create({
     id: MENU_PARENT,
     title: 'Formenter',
     contexts: ['editable']
   });
-  browser.contextMenus.create({
+  create({
     id: MENU_OPEN,
     parentId: MENU_PARENT,
     title: t('ctxOpenMenu'),
     contexts: ['editable']
   });
-  browser.contextMenus.create({
+  create({
     id: MENU_SAVE,
     parentId: MENU_PARENT,
     title: t('ctxSaveField'),
     contexts: ['editable']
   });
-  browser.contextMenus.create({
+  create({
     id: MENU_PASSWORD,
     parentId: MENU_PARENT,
     title: t('ctxInsertPassword'),
     contexts: ['editable']
   });
-  browser.contextMenus.create({
+  create({
     id: MENU_OPTIONS,
     parentId: MENU_PARENT,
     type: 'normal',

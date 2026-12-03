@@ -114,8 +114,51 @@ test('normalizeProfiles enforces limits and unique ids', () => {
   assert.equal(many.length, IFE.MAX_PROFILES);
 });
 
-test('mergeStates keeps newer profiles and a valid active id', () => {
-  const older = {
+test('site patterns normalize to Firefox match patterns', () => {
+  assert.equal(IFE.normalizeSitePattern('example.com'), '*://example.com/*');
+  assert.equal(IFE.normalizeSitePattern('*.example.com'), '*://*.example.com/*');
+  assert.equal(IFE.normalizeSitePattern('https://mail.example.com/inbox/'), 'https://mail.example.com/inbox/*');
+  assert.equal(IFE.normalizeSitePattern('http://example.com:8080/path'), 'http://example.com/path');
+  assert.equal(IFE.normalizeSitePattern('*'), '*://*/*');
+  assert.equal(IFE.normalizeSitePattern('javascript:alert(1)'), '');
+  assert.equal(IFE.normalizeSitePattern('ftp://example.com'), '');
+  assert.equal(IFE.normalizeSitePattern('not a url'), '');
+
+  assert.deepEqual(
+    IFE.normalizeSites(['example.com', '*://example.com/*', 'not a url']),
+    ['*://example.com/*']
+  );
+  assert.equal(
+    IFE.normalizeSites(Array.from({ length: IFE.MAX_SITES + 20 }, (_, i) => 'site' + i + '.example')).length,
+    IFE.MAX_SITES
+  );
+});
+
+test('allowlist gates URLs by scheme, host and path', () => {
+  const allow = IFE.normalizeSettings({
+    siteAccess: 'allowlist',
+    sites: ['example.com', '*.github.com', 'https://mail.example.com/inbox/*']
+  });
+
+  assert.equal(IFE.isUrlAllowed('https://example.com/a', allow), true);
+  assert.equal(IFE.isUrlAllowed('http://example.com/', allow), true);
+  assert.equal(IFE.isUrlAllowed('https://gist.github.com/x', allow), true);
+  assert.equal(IFE.isUrlAllowed('https://github.com/x', allow), true);
+  assert.equal(IFE.isUrlAllowed('https://mail.example.com/inbox/x', allow), true);
+  assert.equal(IFE.isUrlAllowed('https://mail.example.com/other', allow), false);
+  assert.equal(IFE.isUrlAllowed('https://evil-example.com/', allow), false);
+  assert.equal(IFE.isUrlAllowed('about:blank', allow), false);
+
+  assert.equal(IFE.isUrlAllowed('https://example.com/', IFE.normalizeSettings()), true);
+  assert.equal(
+    IFE.isUrlAllowed('https://example.com/', IFE.normalizeSettings({ siteAccess: 'allowlist', sites: [] })),
+    false
+  );
+  assert.equal(IFE.siteFromUrl('https://Example.com/path?q=1'), '*://example.com/*');
+  assert.deepEqual(IFE.sitePatterns({ siteAccess: 'all' }), ['*://*/*']);
+});
+
+test('mergeStates keeps newer profiles and a valid active id', () => {  const older = {
     profiles: [
       { id: 'a', name: 'A', lines: ['old'], updatedAt: 10 },
       { id: 'b', name: 'B', lines: ['b'], updatedAt: 10 }

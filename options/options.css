@@ -138,6 +138,42 @@ select:focus-visible, input:focus-visible, textarea:focus-visible, button:focus-
 .warn { color: #a46700; }
 @media (prefers-color-scheme: dark) { .warn { color: #ffc76a; } }
 
+.field-block { display: block; margin-top: 11px; }
+.field-block > span {
+  display: block;
+  margin-bottom: 5px;
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.45px;
+}
+.field-block select { width: 100%; }
+
+.site-access-list { margin-top: 10px; }
+.site-list { list-style: none; margin: 0 0 8px; padding: 0; display: flex; flex-direction: column; gap: 4px; max-height: 210px; overflow: auto; }
+.site-list li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 6px 5px 9px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel-soft);
+}
+.site-list code {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 11.5px;
+}
+.site-list .btn { min-height: 26px; padding: 2px 8px; font-size: 12px; }
+.site-add { display: flex; gap: 6px; margin-top: 8px; }
+.site-add input { flex: 1 1 auto; min-width: 0; height: 34px; padding: 0 9px; font-size: 12.5px; }
+
 .profile-list { list-style: none; margin: 11px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; max-height: 360px; overflow: auto; }
 .profile-list button {
   width: 100%;

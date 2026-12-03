@@ -192,6 +192,14 @@ body { max-height: 600px; overflow-y: auto; }
 .btn:disabled { opacity: 0.55; cursor: default; }
 
 .hint { margin-top: 10px; color: var(--muted); font-size: 11.5px; text-align: center; }
+.site-note {
+  padding: 7px 9px;
+  border: 1px solid color-mix(in srgb, #c98a00 35%, var(--border));
+  border-radius: 7px;
+  background: color-mix(in srgb, #c98a00 8%, var(--bg));
+  color: #8a5c00;
+}
+@media (prefers-color-scheme: dark) { .site-note { color: #ffd27f; } }
 .error {
   margin-top: 10px;
   padding: 8px 10px;

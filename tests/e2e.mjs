@@ -2,7 +2,7 @@
  * End-to-end smoke test in a real Firefox with the built extension.
  * Usage: node tests/e2e.mjs
  *
- * Requires a built package at web-ext-artifacts/formenter-1.0.1.zip
+ * Requires a built package at web-ext-artifacts/formenter-1.1.0.zip
  * and a local Firefox installation. Selenium Manager fetches geckodriver.
  */
 import assert from 'node:assert/strict';
@@ -18,7 +18,7 @@ process.env.MOZ_REMOTE_ALLOW_SYSTEM_ACCESS = '1';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.join(__dirname, '..');
-const zipPath = path.join(root, 'web-ext-artifacts', 'formenter-1.0.1.zip');
+const zipPath = path.join(root, 'web-ext-artifacts', 'formenter-1.1.0.zip');
 const docsDir = path.join(root, 'docs');
 const firefoxBinary = 'C:\\Program Files\\Mozilla Firefox\\firefox.exe';
 const EXT_ID = 'formenter@cengizkemec.github.io';
@@ -254,7 +254,7 @@ async function prepareTestBuild() {
   );
   assert.notEqual(patched, content, 'test build must open the shadow root for automation');
   zip.file('content.js', patched);
-  const output = path.join(root, 'web-ext-artifacts', 'formenter-1.0.1-e2e.zip');
+  const output = path.join(root, 'web-ext-artifacts', 'formenter-1.1.0-e2e.zip');
   fs.writeFileSync(output, await zip.generateAsync({ type: 'nodebuffer' }));
   return output;
 }
@@ -466,6 +466,61 @@ async function main() {
   assert.ok((await driver.findElements(By.css('#textList .text-item'))).length >= 5, 'popup should list prepared texts');
   await screenshotElement('popup.png', By.tagName('body'));
   console.log('popup ok');
+
+  console.log('site access allowlist...');
+  await driver.get(`moz-extension://${uuid}/options/options.html`);
+  await waitFor(
+    async () => (await driver.executeScript("return document.getElementById('siteAccess') && document.getElementById('siteAccess').value")) === 'all',
+    10000,
+    'options page should load the default site access'
+  );
+
+  const siteMarkerCount = async function () {
+    await driver.switchTo().window(demoHandle);
+    return await driver.executeScript(function () {
+      const host = document.querySelector('#formenter-overlay');
+      if (!host || !host.shadowRoot) return -1;
+      return host.shadowRoot.querySelectorAll('.ife-marker').length;
+    });
+  };
+
+  await driver.switchTo().window(optionsHandle);
+  await driver.executeScript(
+    `const select = document.getElementById('siteAccess');
+     select.value = 'allowlist';
+     select.dispatchEvent(new Event('change', { bubbles: true }));`
+  );
+  await waitFor(
+    async () => (await driver.executeScript("return document.getElementById('siteAccessList').classList.contains('hidden')")) === false,
+    10000,
+    'site list should open in allowlist mode'
+  );
+  await waitFor(async () => (await siteMarkerCount()) === 0, 12000, 'markers should disappear when no site is allowed');
+  console.log('empty allowlist hides markers');
+
+  await driver.switchTo().window(optionsHandle);
+  await driver.executeScript(
+    `document.getElementById('siteInput').value = '127.0.0.1';
+     document.getElementById('siteForm').requestSubmit();`
+  );
+  await waitFor(async () => (await driver.findElements(By.css('#siteList li'))).length === 1, 10000, 'site should be added');
+  await waitFor(async () => (await siteMarkerCount()) > 0, 12000, 'markers should appear on the allowed site');
+  console.log('allowed site shows markers without reload');
+
+  await driver.switchTo().window(optionsHandle);
+  await driver.findElement(By.css('#siteList li button')).click();
+  await waitFor(async () => (await driver.findElements(By.css('#siteList li'))).length === 0, 10000, 'site should be removed');
+  await waitFor(async () => (await siteMarkerCount()) === 0, 12000, 'markers should disappear after removal');
+  console.log('removing the site hides markers');
+
+  await driver.switchTo().window(optionsHandle);
+  await driver.executeScript(
+    `const select = document.getElementById('siteAccess');
+     select.value = 'all';
+     select.dispatchEvent(new Event('change', { bubbles: true }));`
+  );
+  await waitFor(async () => (await siteMarkerCount()) > 0, 12000, 'markers should return in all-sites mode');
+  console.log('site access reset to all websites');
 
   console.log('\nALL E2E CHECKS PASSED');
 }

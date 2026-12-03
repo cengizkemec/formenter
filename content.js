@@ -20,6 +20,8 @@
   let settings = IFE.normalizeSettings();
   let lang = 'en';
   let t = IFE.makeT(lang);
+  let siteCheckKey = '';
+  let siteCheckAllowed = false;
 
   let host = null;
   let shadow = null;
@@ -27,6 +29,7 @@
   let menu = null;
   let toastEl = null;
   let toastTimer = 0;
+  let started = false;
 
   const markers = new Map();
   let lastField = null;
@@ -56,12 +59,59 @@
     t = IFE.makeT(lang);
 
     if (!document.documentElement) return;
+
+    bindStorageWatcher();
+    if (isSiteAllowedHere()) start();
+  }
+
+  function start() {
+    if (started) return;
+    started = true;
+
     createOverlay();
     applySettings();
     wireEvents();
     positionInterval = setInterval(function () {
-      if (!document.hidden && settings.enabled && markers.size) updatePositions();
+      if (!document.hidden && isActiveHere() && markers.size) updatePositions();
     }, 650);
+  }
+
+  function bindStorageWatcher() {
+    try {
+      browser.storage.onChanged.addListener(function (changes, area) {
+        if (area !== 'local' || !changes.settings) return;
+        const next = IFE.normalizeSettings(changes.settings.newValue);
+        const languageChanged = next.uiLanguage !== settings.uiLanguage;
+        settings = next;
+        siteCheckKey = '';
+        if (!started) {
+          if (isSiteAllowedHere()) start();
+          return;
+        }
+        if (languageChanged && menuOpen) closeMenu();
+        applySettings();
+      });
+    } catch (_) {}
+  }
+
+  function isSiteAllowedHere() {
+    const href = String(location.href || '');
+    const referrer = document.referrer || '';
+    const key = href + '\n' + referrer;
+    if (key === siteCheckKey) return siteCheckAllowed;
+
+    let allowed = IFE.isUrlAllowed(href, settings);
+    if (!allowed && (href === 'about:blank' || href === 'about:srcdoc')) {
+      allowed = !referrer || IFE.isUrlAllowed(referrer, settings);
+    }
+
+    siteCheckKey = key;
+    siteCheckAllowed = allowed;
+    return allowed;
+  }
+
+  function isActiveHere() {
+    return settings.enabled && isSiteAllowedHere();
   }
 
   function createOverlay() {
@@ -118,6 +168,14 @@
     if (!settings.enabled) {
       clearMarkers();
       if (menuOpen) closeMenu();
+      stopObserver();
+      return;
+    }
+
+    if (!isSiteAllowedHere()) {
+      clearMarkers();
+      if (menuOpen) closeMenu();
+      stopObserver();
       return;
     }
 
@@ -146,17 +204,6 @@
       });
     } catch (_) {}
 
-    try {
-      browser.storage.onChanged.addListener(function (changes, area) {
-        if (area !== 'local' || !changes.settings) return;
-        const next = IFE.normalizeSettings(changes.settings.newValue);
-        const languageChanged = next.uiLanguage !== settings.uiLanguage;
-        settings = next;
-        if (languageChanged && menuOpen) closeMenu();
-        applySettings();
-      });
-    } catch (_) {}
-
     loadLastPassword();
   }
 
@@ -179,6 +226,12 @@
     });
   }
 
+  function stopObserver() {
+    if (!mutationObserver) return;
+    mutationObserver.disconnect();
+    mutationObserver = null;
+  }
+
   function scheduleScan() {
     clearTimeout(scanTimer);
     scanTimer = setTimeout(scan, 160);
@@ -193,7 +246,7 @@
   }
 
   function scan() {
-    if (!settings.enabled || !document.documentElement) return;
+    if (!isActiveHere() || !document.documentElement) return;
 
     const candidates = document.querySelectorAll('input, textarea');
 
@@ -360,7 +413,7 @@
   }
 
   function updatePositions() {
-    if (!settings.enabled) return;
+    if (!isActiveHere()) return;
     for (const [field, marker] of markers) {
       if (!field.isConnected) {
         marker.remove();
@@ -403,6 +456,7 @@
       showToast(t('menuDisabled'));
       return;
     }
+    if (!isSiteAllowedHere()) return;
     if (!field || !field.isConnected || !isTextField(field)) {
       showToast(t('menuNoField'));
       return;
@@ -857,6 +911,7 @@
     }
 
     if (!settings.enabled) return;
+    if (!isSiteAllowedHere()) return;
     if (!event.ctrlKey || event.altKey || event.metaKey) return;
 
     const active = getTextField(document.activeElement);
@@ -890,6 +945,7 @@
   }
 
   function onFocusIn(event) {
+    if (!isActiveHere()) return;
     const field = getTextField(event.target);
     if (!field) return;
     lastField = field;
@@ -1361,6 +1417,10 @@
     if (!settings.enabled) {
       showToast(t('toastDisabled'));
       return { ok: false, error: 'disabled' };
+    }
+
+    if (!isSiteAllowedHere()) {
+      return { ok: false, error: 'site-not-allowed' };
     }
 
     if (message.type === 'ui:insert-item') {

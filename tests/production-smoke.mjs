@@ -15,7 +15,7 @@ import firefox from 'selenium-webdriver/firefox.js';
 process.env.MOZ_REMOTE_ALLOW_SYSTEM_ACCESS = '1';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.join(__dirname, '..');
-const zipPath = path.join(root, 'web-ext-artifacts', 'formenter-1.0.1.zip');
+const zipPath = path.join(root, 'web-ext-artifacts', 'formenter-1.1.0.zip');
 const firefoxBinary = 'C:\\Program Files\\Mozilla Firefox\\firefox.exe';
 
 if (!fs.existsSync(zipPath)) {

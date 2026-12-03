@@ -11,13 +11,14 @@
 
 <img src="docs/menu.png" alt="Demo formunun yanında açılmış Formenter hazır metin menüsü" width="900">
 
-Formenter, düzenlenebilir her metin alanının yanına küçük mavi bir ok ekler. Oka tıklayın, önceden hazırladığınız metinlerden birini seçin; alana yazılsın. Alan eşleştirmesi veya otomatik form tahmini yoktur: aynı hazır metin menüsü her alanda açılır; böylece bir yanıt, imza, adres veya istediğiniz herhangi bir metni ihtiyacınız olan alana koyabilirsiniz. Yazmaya, sekme değiştirmeye veya hesap açmaya gerek yok.
+Formenter, seçtiğiniz sitelerdeki düzenlenebilir metin alanlarının yanına küçük mavi bir ok ekler. Oka tıklayın, önceden hazırladığınız metinlerden birini seçin; alana yazılsın. Alan eşleştirmesi veya otomatik form tahmini yoktur: aynı hazır metin menüsü her alanda açılır; böylece bir yanıt, imza, adres veya istediğiniz herhangi bir metni ihtiyacınız olan alana koyabilirsiniz. Yazmaya, sekme değiştirmeye veya hesap açmaya gerek yok.
 
 Klasik **InFormEnter+** akışından esinlenen, temiz odalı, MIT lisanslı bir uygulamadır. Orijinal eklentinin kodu, ikonları veya başka varlıkları kullanılmamıştır; yazarıyla bağlantılı değildir ve onun tarafından onaylanmamıştır.
 
 ## Öne çıkanlar
 
 - **Tek tıkla metin** — metin girişleri, şifre alanları ve textarea'ların yanında; iframe içindeki alanlarda da çalışan işaret.
+- **Site erişimi denetimi** — Formenter'ı her yerde kullanın veya yalnızca listelediğiniz alan adları, etki alanları ya da sayfa desenleriyle sınırlayın.
 - **Profiller** — kişisel, iş veya proje metinlerini ayrı profillerde tutun; etkin profili işaret menüsünden, araç çubuğu penceresinden veya seçeneklerden değiştirin.
 - **Firefox Sync** — isterseniz profilleri Firefox hesaplarınız arasında eşitleyin. Üçüncü taraf sunucu yok.
 - **Çoklu alan doldurma** — bir öğe `~~` ile sırayla birkaç alanı doldurabilir; `Shift` + tıklama geçerli alanın altındaki tüm alanları doldurur.
@@ -38,7 +39,7 @@ Klasik **InFormEnter+** akışından esinlenen, temiz odalı, MIT lisanslı bir 
 ### GitHub sürümü
 
 1. [Son sürümü](https://github.com/cengizkemec/formenter/releases/latest) açın.
-2. `formenter-1.0.1.xpi` dosyasını indirin.
+2. `formenter-1.1.0.xpi` dosyasını indirin.
 3. Dosyayı Firefox'ta açıp kurulumu onaylayın.
 
 Sürüme eklenen XPI, Mozilla tarafından imzalanmış sürümdür; standart Firefox'a kurulur. Bir sürümde yalnızca imzasız ZIP varsa (örneğin yeni sürüm AMO incelemesindeyken) aşağıdaki geçici yükleme yöntemini kullanın.
@@ -58,6 +59,17 @@ Eklenti Firefox kapanınca kaldırılır. Geliştirme sürümünü denemenin en 
 3. Kayıtlı bir öğe seçin veya **Profile ekle** ile alandaki değeri kaydedin.
 
 Oka sağ tıklarsanız alanların sol tarafına taşınır.
+
+### Site erişimi
+
+Formenter varsayılan olarak tüm web sitelerinde çalışır. Sınırlamak için **Seçenekler → Siteler** bölümünü açın, **Yalnızca seçili siteler** seçeneğini işaretleyin ve istediğiniz siteleri ekleyin. Kabul edilen biçimler:
+
+- `example.com` — yalnızca bu alan adı.
+- `*.example.com` — etki alanı ve tüm alt alan adları.
+- `https://mail.example.com/*` — yalnızca HTTPS ve yol deseni.
+- `https://example.com/inbox/*` — belirli bir yol ve altındaki sayfalar.
+
+Değişiklikler açık sekmelere hemen uygulanır. Araç çubuğu penceresi geçerli sitenin etkin olmadığını söylüyorsa önce seçeneklerden ekleyin.
 
 ### Menü eylemleri
 
@@ -150,7 +162,7 @@ Seçeneklerde **Tüm verileri sıfırla** düğmesini kullanın veya eklentiyi k
 
 | İzin | Neden gerekli |
 | --- | --- |
-| Tüm sitelerdeki verilerinize erişim (`<all_urls>`) | İçerik betiği her sitede metin alanlarını bulup küçük işareti yerleştirmelidir. Hiçbir veri dışarı gönderilmez. |
+| Tüm sitelerdeki verilerinize erişim (`<all_urls>`) | Firefox içerik betiğini sayfalara ekler; betik önce geçerli sitenin izinli olup olmadığını kontrol eder, izinliyse metin alanlarının yanına işaret koyar. İzin listesi dışındaki sitelerde alanları okumadan çıkar. Hiçbir veri dışarı gönderilmez. |
 | `storage` | Profilleri, ayarları ve isteğe bağlı Firefox Sync verisini saklar. |
 | `contextMenus` | Sağ tık **Formenter** menüsünü ekler. |
 | `activeTab` | Araç çubuğu penceresinin geçerli sekmede menüyü açmasını sağlar. |
@@ -192,6 +204,19 @@ npm run test:production   # üretim ZIP'i + kapalı shadow root + Ctrl+1
 ```
 
 Windows'ta Firefox'u `C:\Program Files\Mozilla Firefox\firefox.exe` konumunda bekler ve geckodriver'ı Selenium Manager ile indirir. Diğer sistemlerde test dosyalarındaki `firefoxBinary` değerini değiştirin.
+
+### Sürüm imzalama
+
+Mozilla imzalama için AMO API anahtarı ve gizli anahtarı gerekir. Bunları ortam değişkenlerinde tutun; depoya asla eklemeyin.
+
+```powershell
+$env:WEB_EXT_API_KEY = "user:12345678:123"
+$env:WEB_EXT_API_SECRET = "…"
+npm run sign:listed      # genel AMO listesine güncelleme gönder
+npm run sign:unlisted    # kendi dağıtımınız için XPI (AMO listesine gönderilmez)
+```
+
+İmzalı XPI `web-ext-artifacts/` altına yazılır. Sürüm numarası `manifest.json` ile aynı olmalıdır; AMO var olan bir sürümü kabul etmez.
 
 ### Proje yapısı
 

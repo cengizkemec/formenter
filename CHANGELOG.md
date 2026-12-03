@@ -2,6 +2,18 @@
 
 All notable changes to Formenter are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.1.0] — 2026-12-03
+
+### Added
+
+- **Site access control:** choose between all websites or an allowlist of hostnames, domains and Firefox match patterns. Manage the list in the options page.
+- The toolbar popup now tells you when the current site is not enabled, and the context menu only appears on allowed sites.
+
+### Changed
+
+- The content script exits immediately on sites outside the allowlist and activates automatically when the allowlist changes.
+- Version 1.1.0 supersedes 1.0.1 for the Mozilla Add-ons review.
+
 ## [1.0.1] — 2026-11-30
 
 ### Changed

@@ -16,6 +16,12 @@
     newProfile: $('newProfile'),
     profileList: $('profileList'),
     maxProfilesNote: $('maxProfilesNote'),
+    siteAccess: $('siteAccess'),
+    siteAccessList: $('siteAccessList'),
+    siteList: $('siteList'),
+    siteEmpty: $('siteEmpty'),
+    siteForm: $('siteForm'),
+    siteInput: $('siteInput'),
     storageText: $('storageText'),
     storageBar: $('storageBar'),
     storageWarning: $('storageWarning'),
@@ -91,6 +97,8 @@
     els.languageSelect.addEventListener('change', onLanguageChange);
     els.enabledToggle.addEventListener('change', onEnabledChange);
     els.syncToggle.addEventListener('change', onSyncChange);
+    els.siteAccess.addEventListener('change', onSiteAccessChange);
+    els.siteForm.addEventListener('submit', onAddSite);
     els.newProfile.addEventListener('click', onCreateProfile);
     els.deleteProfile.addEventListener('click', onDeleteProfile);
     els.makeActive.addEventListener('click', onMakeActive);
@@ -169,6 +177,9 @@
     els.languageSelect.value = app.settings.uiLanguage;
     els.enabledToggle.checked = app.settings.enabled;
     els.syncToggle.checked = app.settings.syncEnabled;
+    els.siteAccess.value = app.settings.siteAccess;
+    els.siteInput.setAttribute('aria-label', app.t('sitesAddLabel'));
+    renderSites();
 
     const pw = app.settings.password;
     els.pwLength.value = String(pw.length);
@@ -216,6 +227,33 @@
     els.newProfile.disabled = app.state.profiles.length >= IFE.MAX_PROFILES;
     els.maxProfilesNote.classList.toggle('hidden', app.state.profiles.length < IFE.MAX_PROFILES);
     els.maxProfilesNote.textContent = app.t('maxProfiles', { n: IFE.MAX_PROFILES });
+  }
+
+  function renderSites() {
+    els.siteList.textContent = '';
+    const allowlist = app.settings.siteAccess === 'allowlist';
+    els.siteAccessList.classList.toggle('hidden', !allowlist);
+    if (!allowlist) return;
+
+    const sites = app.settings.sites;
+    els.siteEmpty.classList.toggle('hidden', sites.length > 0);
+
+    for (const site of sites) {
+      const li = document.createElement('li');
+      const code = document.createElement('code');
+      code.textContent = site;
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'btn danger';
+      remove.textContent = app.t('sitesRemoveButton');
+      remove.title = app.t('sitesRemove', { site: site });
+      remove.setAttribute('aria-label', remove.title);
+      remove.addEventListener('click', function () {
+        onRemoveSite(site);
+      });
+      li.append(code, remove);
+      els.siteList.appendChild(li);
+    }
   }
 
   async function selectProfile(id) {
@@ -537,6 +575,70 @@
     loadSelectedProfile();
     renderStorage();
     showToast(desired ? app.t('syncEnabledToast') : app.t('syncDisabledToast'));
+  }
+
+  async function onSiteAccessChange() {
+    const next = els.siteAccess.value === 'allowlist' ? 'allowlist' : 'all';
+    if (next === app.settings.siteAccess) return;
+
+    const ok = await updateSettings({ siteAccess: next });
+    if (!ok) {
+      els.siteAccess.value = app.settings.siteAccess;
+      return;
+    }
+    applyControls();
+  }
+
+  async function onAddSite(event) {
+    event.preventDefault();
+
+    const pattern = IFE.normalizeSitePattern(els.siteInput.value);
+    if (!pattern) {
+      showToast(app.t('sitesInvalid'));
+      els.siteInput.focus();
+      return;
+    }
+    if (app.settings.sites.indexOf(pattern) !== -1) {
+      showToast(app.t('sitesDuplicate'));
+      return;
+    }
+    if (app.settings.sites.length >= IFE.MAX_SITES) {
+      showToast(app.t('sitesLimit', { n: IFE.MAX_SITES }));
+      return;
+    }
+
+    const ok = await updateSettings({
+      siteAccess: 'allowlist',
+      sites: app.settings.sites.concat(pattern)
+    });
+    if (!ok) return;
+
+    els.siteInput.value = '';
+    applyControls();
+    showToast(app.t('sitesAdded'));
+  }
+
+  async function onRemoveSite(site) {
+    const ok = await updateSettings({
+      sites: app.settings.sites.filter(function (item) {
+        return item !== site;
+      })
+    });
+    if (!ok) return;
+
+    applyControls();
+    showToast(app.t('sitesRemoved'));
+  }
+
+  async function updateSettings(patch) {
+    await flushSave();
+    const response = await sendMessage({ type: 'settings:update', patch: patch });
+    if (!response || !response.ok) {
+      showToast(app.t('toastError'));
+      return false;
+    }
+    app.settings = IFE.normalizeSettings(response.state.settings);
+    return true;
   }
 
   function onPasswordSettingsChanged() {

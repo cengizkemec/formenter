@@ -11,13 +11,14 @@
 
 <img src="docs/menu.png" alt="Formenter prepared-text menu open next to a demo reply form" width="900">
 
-Formenter adds a small blue arrow to every editable text field. Click it, choose one of the texts you prepared in advance, and it is inserted into the field. There is no field mapping and no automatic form guessing: the same prepared-text menu opens on every field, so a reply, signature, address or any other snippet can go wherever you need it. No typing, no switching tabs, and no account to create.
+Formenter adds a small blue arrow to editable text fields on the sites you choose. Click it, choose one of the texts you prepared in advance, and it is inserted into the field. There is no field mapping and no automatic form guessing: the same prepared-text menu opens on every field, so a reply, signature, address or any other snippet can go wherever you need it. No typing, no switching tabs, and no account to create.
 
 It is a clean-room, MIT-licensed implementation inspired by the classic **InFormEnter+** workflow. It does not contain code, icons, or other assets from the original extension, and it is not affiliated with or endorsed by its author.
 
 ## Highlights
 
 - **One-click snippets** — a marker appears next to text inputs, password inputs and textareas, including fields inside iframes.
+- **Site access control** — use Formenter everywhere, or restrict it to the hostnames, domains or page patterns you list.
 - **Profiles** — keep personal, work or project snippets in separate profiles; switch the active profile from the marker menu, toolbar popup or options page.
 - **Firefox Sync** — optionally sync profiles between Firefox installations. No third-party server is involved.
 - **Multi-field filling** — one item can fill several fields in order (`~~`), or fill the current field and every field below it with `Shift`-click.
@@ -38,7 +39,7 @@ Install the signed, reviewed version from [addons.mozilla.org/firefox/addon/form
 ### GitHub release
 
 1. Open the [latest release](https://github.com/cengizkemec/formenter/releases/latest).
-2. Download `formenter-1.0.1.xpi`.
+2. Download `formenter-1.1.0.xpi`.
 3. Open the file in Firefox and confirm the installation.
 
 The XPI attached to the release is the Mozilla-signed build, so it installs in standard Firefox. If a release contains only the unsigned ZIP (for example while a new version is in AMO review), use the temporary load method below.
@@ -58,6 +59,17 @@ The add-on disappears when Firefox restarts. This is the quickest way to test a 
 3. Pick a saved item, or click **Add to profile** to save the current field value.
 
 Right-click the arrow to move it to the left side of fields.
+
+### Site access
+
+By default Formenter works on every website. To limit it, open **Options → Sites**, choose **Only selected websites**, and add the sites you want. Accepted forms include:
+
+- `example.com` — that exact host.
+- `*.example.com` — the domain and all of its subdomains.
+- `https://mail.example.com/*` — HTTPS only, with a path pattern.
+- `https://example.com/inbox/*` — a specific path and everything below it.
+
+Changes apply to open tabs immediately. If the toolbar popup says the current site is not enabled, add it in the options page first.
 
 ### Menu actions
 
@@ -150,7 +162,7 @@ Use **Reset all data** in the options page, or remove the extension. If Sync is 
 
 | Permission | Why it is needed |
 | --- | --- |
-| Access your data for all websites (`<all_urls>`) | The content script must find text fields and place the small marker on any site. Nothing is sent anywhere. |
+| Access your data for all websites (`<all_urls>`) | Firefox injects the content script into pages so it can check whether the current site is allowed and, when it is, place markers next to text fields. On sites outside your allowlist it exits without reading fields. Nothing is sent anywhere. |
 | `storage` | Stores profiles, settings and optional Firefox Sync data. |
 | `contextMenus` | Adds the right-click **Formenter** menu. |
 | `activeTab` | Lets the toolbar popup open the menu on the current tab. |
@@ -192,6 +204,19 @@ npm run test:production   # closed shadow root + Ctrl+1 in the real production Z
 ```
 
 It expects Firefox at `C:\Program Files\Mozilla Firefox\firefox.exe` on Windows and uses Selenium Manager to obtain geckodriver. Adjust `firefoxBinary` in the test files for other systems.
+
+### Signing a release
+
+Mozilla signing uses the AMO API key and secret. Keep them in environment variables; never commit them.
+
+```powershell
+$env:WEB_EXT_API_KEY = "user:12345678:123"
+$env:WEB_EXT_API_SECRET = "…"
+npm run sign:listed      # submit an update to the public AMO listing
+npm run sign:unlisted    # self-distribution XPI (not the AMO listing)
+```
+
+The signed XPI is written to `web-ext-artifacts/`. Version numbers must match `manifest.json`; AMO rejects a version that already exists.
 
 ### Project layout
 

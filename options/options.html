@@ -55,6 +55,34 @@
         </section>
 
         <section class="card">
+          <h2 data-i18n="sitesTitle">Sites</h2>
+          <p class="muted small" data-i18n="sitesHint">Choose where Formenter should show field markers.</p>
+          <label class="field-block" for="siteAccess">
+            <span data-i18n="sitesModeLabel">Where it works</span>
+            <select id="siteAccess">
+              <option value="all" data-i18n="sitesModeAll">All websites</option>
+              <option value="allowlist" data-i18n="sitesModeSelected">Only selected websites</option>
+            </select>
+          </label>
+          <div id="siteAccessList" class="site-access-list">
+            <ul id="siteList" class="site-list"></ul>
+            <p id="siteEmpty" class="muted small hidden" data-i18n="sitesEmpty">No sites yet. Formenter stays inactive until you add one.</p>
+            <form id="siteForm" class="site-add" autocomplete="off">
+              <input
+                id="siteInput"
+                type="text"
+                spellcheck="false"
+                data-i18n-placeholder="sitesPlaceholder"
+                placeholder="example.com"
+              />
+              <button class="btn" type="submit" data-i18n="sitesAdd">Add</button>
+            </form>
+            <p class="muted small" data-i18n="sitesExamples">Examples: example.com, *.example.com, https://mail.example.com/*</p>
+            <p class="muted small" data-i18n="sitesReloadHint">Reload open tabs after changing site access.</p>
+          </div>
+        </section>
+
+        <section class="card">
           <h2 data-i18n="dataTitle">Data</h2>
           <p class="muted small" data-i18n="syncHint"></p>
           <div class="storage">

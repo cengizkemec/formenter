@@ -18,6 +18,7 @@
     noTexts: $('noTexts'),
     openMenu: $('openMenu'),
     error: $('error'),
+    siteNote: $('siteNote'),
     optionsBtn: $('optionsBtn'),
     version: $('version')
   };
@@ -40,6 +41,7 @@
     t = IFE.makeT(IFE.resolveLanguage(settings.uiLanguage));
     applyI18n();
     render();
+    checkCurrentSite();
   }
 
   function bindEvents() {
@@ -77,7 +79,8 @@
         }
         const response = await browser.tabs.sendMessage(tab.id, { type: 'ui:open-menu' });
         if (!response || !response.ok) {
-          showError(t('popupOpenMenuError'));
+          if (response && response.error === 'site-not-allowed') showError(t('popupSiteBlocked'));
+          else showError(t('popupOpenMenuError'));
           return;
         }
         window.close();
@@ -100,6 +103,21 @@
     });
     els.version.textContent = t('popupVersion', { version: IFE.VERSION });
     els.openMenu.textContent = t('popupOpenMenu');
+  }
+
+  async function checkCurrentSite() {
+    try {
+      const tabs = await browser.tabs.query({ active: true, currentWindow: true });
+      const tab = tabs && tabs[0];
+      if (!tab || !tab.url) return;
+      if (IFE.isUrlAllowed(tab.url, settings)) return;
+      els.siteNote.textContent = t('popupSiteBlocked');
+      els.siteNote.classList.remove('hidden');
+      els.openMenu.disabled = true;
+      els.textList.querySelectorAll('button').forEach(function (button) {
+        button.disabled = true;
+      });
+    } catch (_) {}
   }
 
   function render() {
@@ -168,7 +186,8 @@
         raw: raw
       });
       if (!response || !response.ok) {
-        if (response && response.error === 'no-field') showError(t('popupNoField'));
+        if (response && response.error === 'site-not-allowed') showError(t('popupSiteBlocked'));
+        else if (response && response.error === 'no-field') showError(t('popupNoField'));
         else if (response && response.error === 'disabled') showError(t('menuDisabled'));
         else showError(t('popupNoPage'));
         return;

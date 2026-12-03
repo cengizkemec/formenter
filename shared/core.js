@@ -11,11 +11,13 @@
   try {
     manifestVersion = global.browser.runtime.getManifest().version;
   } catch (_) {}
-  IFE.VERSION = manifestVersion || '1.0.1';
-  IFE.SCHEMA_VERSION = 1;
+  IFE.VERSION = manifestVersion || '1.1.0';
+  IFE.SCHEMA_VERSION = 2;
   IFE.MAX_PROFILES = 64;
   IFE.MAX_LINES = 500;
   IFE.MAX_LINE_LENGTH = 2000;
+  IFE.MAX_SITES = 200;
+  IFE.MAX_SITE_LENGTH = 500;
   IFE.SYNC_TOTAL_LIMIT = 100 * 1024;
   IFE.SYNC_PROFILE_LIMIT = 7800;
 
@@ -46,6 +48,8 @@
     enabled: true,
     uiLanguage: 'auto',
     syncEnabled: false,
+    siteAccess: 'all',
+    sites: [],
     markerSide: 'right',
     password: {
       length: 12,
@@ -90,6 +94,164 @@
 
   IFE.clone = clone;
 
+  const SITE_SCHEME_RE = /^(\*|https?):\/\//i;
+
+  function escapeRegExp(text) {
+    return String(text).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  }
+
+  function normalizeHost(value) {
+    let host = String(value == null ? '' : value).trim().toLowerCase();
+    if (!host) return '';
+    if (host === '*') return '*';
+
+    let wildcard = false;
+    if (host.slice(0, 2) === '*.') {
+      wildcard = true;
+      host = host.slice(2);
+    }
+    if (!host || host.indexOf('*') !== -1) return '';
+
+    host = host.replace(/:\d+$/, '');
+    if (!host || host.charAt(0) === '[') return '';
+
+    try {
+      const parsed = new URL('http://' + host);
+      if (!parsed.hostname || parsed.username || parsed.password || parsed.port) return '';
+      host = parsed.hostname.toLowerCase();
+    } catch (_) {
+      return '';
+    }
+
+    if (!host || host.charAt(0) === '.' || host.charAt(host.length - 1) === '.' || host.indexOf('..') !== -1) {
+      return '';
+    }
+
+    return wildcard ? '*.' + host : host;
+  }
+
+  function normalizeSitePattern(raw) {
+    if (raw == null) return '';
+    let value = String(raw).trim();
+    if (!value || value.length > IFE.MAX_SITE_LENGTH || /\s/.test(value)) return '';
+    if (/^(javascript|data|about|moz-extension|chrome|resource|file):/i.test(value)) return '';
+    if (value === '*') return '*://*/*';
+
+    let scheme = '*';
+    const schemeMatch = SITE_SCHEME_RE.exec(value);
+    if (schemeMatch) {
+      const found = schemeMatch[1].toLowerCase();
+      scheme = found === 'http' || found === 'https' ? found : '*';
+      value = value.slice(schemeMatch[0].length);
+    } else if (value.indexOf('://') !== -1) {
+      return '';
+    }
+
+    value = value.split('#')[0].split('?')[0];
+
+    const slash = value.indexOf('/');
+    let hostPart = slash === -1 ? value : value.slice(0, slash);
+    let pathPart = slash === -1 ? '' : value.slice(slash);
+
+    hostPart = hostPart.replace(/:\d+$/, '');
+    const host = normalizeHost(hostPart);
+    if (!host) return '';
+
+    if (!pathPart) pathPart = '/*';
+    if (pathPart.charAt(0) !== '/') pathPart = '/' + pathPart;
+    pathPart = pathPart.replace(/\/{2,}/g, '/');
+    if (pathPart === '/' || pathPart.charAt(pathPart.length - 1) === '/') pathPart += '*';
+
+    return scheme + '://' + host + pathPart;
+  }
+
+  IFE.normalizeSitePattern = normalizeSitePattern;
+
+  function normalizeSites(input) {
+    let list = input;
+    if (typeof list === 'string') list = list.split(/\r?\n/);
+    if (!Array.isArray(list)) return [];
+
+    const out = [];
+    const seen = new Set();
+    for (const raw of list) {
+      if (out.length >= IFE.MAX_SITES) break;
+      const pattern = normalizeSitePattern(raw);
+      if (!pattern || seen.has(pattern)) continue;
+      seen.add(pattern);
+      out.push(pattern);
+    }
+    return out;
+  }
+
+  IFE.normalizeSites = normalizeSites;
+
+  function hostMatches(pattern, hostname) {
+    const host = String(hostname || '').toLowerCase();
+    if (pattern === '*') return true;
+    if (pattern.slice(0, 2) === '*.') {
+      const base = pattern.slice(2);
+      return host === base || host.slice(-(base.length + 1)) === '.' + base;
+    }
+    return host === pattern;
+  }
+
+  function pathMatches(pattern, pathname) {
+    if (pattern === '/*') return true;
+    const source = escapeRegExp(pattern).replace(/\\\*/g, '.*');
+    return new RegExp('^' + source + '$').test(pathname);
+  }
+
+  function matchSitePattern(parsed, pattern) {
+    const match = /^(\*|https?):\/\/([^/]+)(\/.*)$/.exec(pattern);
+    if (!match) return false;
+    const scheme = match[1].toLowerCase();
+    if (scheme !== '*' && parsed.protocol !== scheme + ':') return false;
+    if (!hostMatches(match[2], parsed.hostname)) return false;
+    return pathMatches(match[3], parsed.pathname || '/');
+  }
+
+  function isUrlAllowed(rawUrl, rawSettings) {
+    const settings = normalizeSettings(rawSettings);
+    if (settings.siteAccess !== 'allowlist') return true;
+    if (!settings.sites.length) return false;
+
+    let parsed;
+    try {
+      parsed = new URL(String(rawUrl || ''));
+    } catch (_) {
+      return false;
+    }
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return false;
+
+    return settings.sites.some(function (pattern) {
+      return matchSitePattern(parsed, pattern);
+    });
+  }
+
+  IFE.isUrlAllowed = isUrlAllowed;
+
+  function sitePatterns(rawSettings) {
+    const settings = normalizeSettings(rawSettings);
+    if (settings.siteAccess === 'all') return ['*://*/*'];
+    return settings.sites.slice();
+  }
+
+  IFE.sitePatterns = sitePatterns;
+
+  function siteFromUrl(rawUrl) {
+    try {
+      const parsed = new URL(String(rawUrl || ''));
+      if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return '';
+      if (parsed.hostname.charAt(0) === '[') return '';
+      return '*://' + parsed.hostname.toLowerCase() + '/*';
+    } catch (_) {
+      return '';
+    }
+  }
+
+  IFE.siteFromUrl = siteFromUrl;
+
   function normalizeSettings(raw) {
     const src = raw && typeof raw === 'object' ? raw : {};
     const pw = src.password && typeof src.password === 'object' ? src.password : {};
@@ -97,6 +259,8 @@
       enabled: src.enabled !== false,
       uiLanguage: src.uiLanguage === 'tr' || src.uiLanguage === 'en' ? src.uiLanguage : 'auto',
       syncEnabled: src.syncEnabled === true,
+      siteAccess: src.siteAccess === 'allowlist' ? 'allowlist' : 'all',
+      sites: normalizeSites(src.sites),
       markerSide: src.markerSide === 'left' ? 'left' : 'right',
       password: {
         length: clampInt(pw.length, 6, 64, 12),

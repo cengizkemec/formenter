@@ -1,6 +1,6 @@
 {
   "name": "formenter",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "private": true,
   "description": "Formenter — open-source advanced form filler for Firefox, inspired by InFormEnter+.",
   "license": "MIT",
@@ -20,6 +20,8 @@
     "icons": "node scripts/make-icons.js",
     "lint": "web-ext lint",
     "build": "web-ext build",
+    "sign:listed": "web-ext sign --channel=listed",
+    "sign:unlisted": "web-ext sign --channel=unlisted",
     "start": "web-ext run"
   },
   "devDependencies": {
