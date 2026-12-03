@@ -15,7 +15,7 @@ Formenter is an independent, open-source form filler for Firefox, inspired by In
 ## Install
 
 - **Mozilla Add-ons:** https://addons.mozilla.org/firefox/addon/formenter/
-- **This release:** `formenter-1.0.1.xpi` (Mozilla-signed) is added when the AMO review completes.
+- **This release:** `formenter-1.0.1.xpi` (Mozilla-signed) is attached below.
 - **Temporary:** `formenter-1.0.1.zip` via `about:debugging#/runtime/this-firefox` → **Load Temporary Add-on**.
 
 Requires Firefox 140+. See the [README](https://github.com/cengizkemec/formenter#readme) for the full guide.
@@ -24,7 +24,7 @@ Requires Firefox 140+. See the [README](https://github.com/cengizkemec/formenter
 
 | File | Purpose |
 | --- | --- |
-| `formenter-1.0.1.xpi` | Mozilla-signed build — added after AMO approval |
+| `formenter-1.0.1.xpi` | Mozilla-signed build |
 | `formenter-1.0.1.zip` | Unsigned development build for temporary loading |
 | `formenter-1.0.1-source.zip` | Source snapshot of the `v1.0.1` tag |
 | `SHA256SUMS.txt` | SHA-256 checksums |
