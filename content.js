@@ -32,6 +32,10 @@
   let started = false;
 
   const markers = new Map();
+  let markerField = null;
+  let hoveredField = null;
+  let hoveredMarkerField = null;
+  let markerHideTimer = 0;
   let lastField = null;
   let targetField = null;
   let menuState = null;
@@ -185,6 +189,9 @@
 
   function wireEvents() {
     document.addEventListener('focusin', onFocusIn, true);
+    document.addEventListener('focusout', onFocusOut, true);
+    document.addEventListener('mouseover', onPointerOver, true);
+    document.addEventListener('mouseout', onPointerOut, true);
     document.addEventListener('contextmenu', onContextMenu, true);
     document.addEventListener('keydown', onPageKeydown, true);
     window.addEventListener('scroll', onScroll, { capture: true, passive: true });
@@ -262,6 +269,7 @@
       if (!field.isConnected || !isTextField(field) || !settings.enabled) {
         marker.remove();
         markers.delete(field);
+        if (markerField === field) markerField = null;
       }
     }
   }
@@ -316,26 +324,17 @@
 
   function markerIcon() {
     const svg = svgNode('svg', { viewBox: '0 0 20 20', 'aria-hidden': 'true' });
-    const chevron = svgNode('path', {
-      d: 'M10 4.6v6.6M7.2 8.6l2.8 2.8 2.8-2.8',
+    const enter = svgNode('path', {
+      d: 'M14.6 5.2v7.3H6.2M9.5 9.1 6.2 12.5l3.3 3.4',
       fill: 'none',
       stroke: '#fff',
-      'stroke-width': '1.9',
+      'stroke-width': '1.8',
       'stroke-linecap': 'round',
       'stroke-linejoin': 'round'
     });
-    const underline = svgNode('path', {
-      d: 'M5.4 14.9h9.2',
-      fill: 'none',
-      stroke: '#fff',
-      'stroke-width': '1.7',
-      'stroke-linecap': 'round',
-      opacity: '.9'
-    });
     svg.append(
       svgNode('rect', { x: '0.5', y: '0.5', width: '19', height: '19', rx: '4.2', fill: '#2f7cf6' }),
-      chevron,
-      underline
+      enter
     );
     return svg;
   }
@@ -374,6 +373,51 @@
     return svg;
   }
 
+  function clearMarkerHide() {
+    if (!markerHideTimer) return;
+    clearTimeout(markerHideTimer);
+    markerHideTimer = 0;
+  }
+
+  function showMarker(field) {
+    const marker = field && markers.get(field);
+    if (!marker) return;
+    clearMarkerHide();
+    if (markerField && markerField !== field) {
+      const previous = markers.get(markerField);
+      if (previous) previous.classList.remove('is-visible');
+    }
+    markerField = field;
+    marker.classList.add('is-visible');
+  }
+
+  function hideMarker(field) {
+    const target = field || markerField;
+    if (!target) return;
+    const marker = markers.get(target);
+    if (marker) marker.classList.remove('is-visible');
+    if (markerField === target) markerField = null;
+  }
+
+  function hideAllMarkers() {
+    for (const marker of markers.values()) marker.classList.remove('is-visible');
+    markerField = null;
+  }
+
+  function scheduleMarkerHide(field) {
+    clearMarkerHide();
+    markerHideTimer = setTimeout(function () {
+      markerHideTimer = 0;
+      if (!field) {
+        hideAllMarkers();
+        return;
+      }
+      if (hoveredField === field || hoveredMarkerField === field) return;
+      if (menuOpen && targetField === field) return;
+      hideMarker(field);
+    }, 180);
+  }
+
   function addMarker(field) {
     const button = document.createElement('button');
     button.type = 'button';
@@ -401,6 +445,20 @@
       event.stopPropagation();
       toggleMarkerSide();
     });
+    button.addEventListener('mouseenter', function () {
+      hoveredMarkerField = field;
+      showMarker(field);
+    });
+    button.addEventListener('mouseleave', function () {
+      if (hoveredMarkerField === field) hoveredMarkerField = null;
+      scheduleMarkerHide(field);
+    });
+    button.addEventListener('focus', function () {
+      showMarker(field);
+    });
+    button.addEventListener('blur', function () {
+      scheduleMarkerHide(field);
+    });
 
     layer.appendChild(button);
     markers.set(field, button);
@@ -408,6 +466,10 @@
   }
 
   function clearMarkers() {
+    clearMarkerHide();
+    hoveredField = null;
+    hoveredMarkerField = null;
+    markerField = null;
     for (const marker of markers.values()) marker.remove();
     markers.clear();
   }
@@ -418,6 +480,7 @@
       if (!field.isConnected) {
         marker.remove();
         markers.delete(field);
+        if (markerField === field) markerField = null;
         continue;
       }
       positionMarker(field, marker);
@@ -436,6 +499,8 @@
 
     if (!visible) {
       marker.style.display = 'none';
+      marker.classList.remove('is-visible');
+      if (markerField === field) markerField = null;
       return;
     }
 
@@ -462,9 +527,10 @@
       return;
     }
 
+    if (menuOpen) closeMenu();
     lastField = field;
     targetField = field;
-    if (menuOpen) closeMenu();
+    showMarker(field);
 
     const rect = field.getBoundingClientRect();
     menu = document.createElement('div');
@@ -858,6 +924,7 @@
   }
 
   function closeMenu() {
+    const field = targetField;
     unbindOutsideClose();
     if (menu) {
       menu.remove();
@@ -866,6 +933,7 @@
     menuOpen = false;
     menuState = null;
     itemButtons = [];
+    if (field) scheduleMarkerHide(field);
   }
 
   function onMenuKeydown(event) {
@@ -950,6 +1018,31 @@
     if (!field) return;
     lastField = field;
     if (!markers.has(field) && isMarkable(field)) addMarker(field);
+    showMarker(field);
+  }
+
+  function onFocusOut(event) {
+    const field = getTextField(event.target);
+    if (!field) return;
+    scheduleMarkerHide(field);
+  }
+
+  function onPointerOver(event) {
+    if (!isActiveHere()) return;
+    const field = getTextField(event.target);
+    if (!field) return;
+    if (!markers.has(field) && isMarkable(field)) addMarker(field);
+    lastField = field;
+    hoveredField = field;
+    showMarker(field);
+  }
+
+  function onPointerOut(event) {
+    const field = getTextField(event.target);
+    if (!field) return;
+    if (event.relatedTarget && field.contains(event.relatedTarget)) return;
+    if (hoveredField === field) hoveredField = null;
+    scheduleMarkerHide(field);
   }
 
   function onContextMenu(event) {

@@ -2,6 +2,15 @@
 
 All notable changes to Formenter are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.2.0] — 2026-12-07
+
+### Changed
+
+- Field markers are now **hover-only**: the blue button stays hidden until you point at a field or focus it, so pages are not covered with arrows.
+- Only one marker is shown at a time; it remains visible while you move from the field to the marker or while the menu is open.
+- The marker glyph is now an **Enter (↵) symbol** instead of a downward arrow, matching the insertion action.
+- Version 1.2.0 supersedes 1.1.0 for the Mozilla Add-ons review.
+
 ## [1.1.0] — 2026-12-03
 
 ### Added

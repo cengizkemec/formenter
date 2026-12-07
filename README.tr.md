@@ -11,13 +11,14 @@
 
 <img src="docs/menu.png" alt="Demo formunun yanında açılmış Formenter hazır metin menüsü" width="900">
 
-Formenter, seçtiğiniz sitelerdeki düzenlenebilir metin alanlarının yanına küçük mavi bir ok ekler. Oka tıklayın, önceden hazırladığınız metinlerden birini seçin; alana yazılsın. Alan eşleştirmesi veya otomatik form tahmini yoktur: aynı hazır metin menüsü her alanda açılır; böylece bir yanıt, imza, adres veya istediğiniz herhangi bir metni ihtiyacınız olan alana koyabilirsiniz. Yazmaya, sekme değiştirmeye veya hesap açmaya gerek yok.
+Formenter, seçtiğiniz sitelerdeki düzenlenebilir bir metin alanının üzerine gelince küçük mavi bir Enter (↵) düğmesi gösterir. Düğmeye tıklayın, önceden hazırladığınız metinlerden birini seçin; alana yazılsın. Alan eşleştirmesi veya otomatik form tahmini yoktur: aynı hazır metin menüsü her alanda açılır; böylece bir yanıt, imza, adres veya istediğiniz herhangi bir metni ihtiyacınız olan alana koyabilirsiniz. Yazmaya, sekme değiştirmeye veya hesap açmaya gerek yok.
 
 Klasik **InFormEnter+** akışından esinlenen, temiz odalı, MIT lisanslı bir uygulamadır. Orijinal eklentinin kodu, ikonları veya başka varlıkları kullanılmamıştır; yazarıyla bağlantılı değildir ve onun tarafından onaylanmamıştır.
 
 ## Öne çıkanlar
 
 - **Tek tıkla metin** — metin girişleri, şifre alanları ve textarea'ların yanında; iframe içindeki alanlarda da çalışan işaret.
+- **Yalnızca üzerine gelince görünen işaret** — düğme, bir alanın üzerine gelene veya alan odaklanana kadar gizli kalır; aynı anda yalnızca bir işaret gösterilir.
 - **Site erişimi denetimi** — Formenter'ı her yerde kullanın veya yalnızca listelediğiniz alan adları, etki alanları ya da sayfa desenleriyle sınırlayın.
 - **Profiller** — kişisel, iş veya proje metinlerini ayrı profillerde tutun; etkin profili işaret menüsünden, araç çubuğu penceresinden veya seçeneklerden değiştirin.
 - **Firefox Sync** — isterseniz profilleri Firefox hesaplarınız arasında eşitleyin. Üçüncü taraf sunucu yok.
@@ -39,7 +40,7 @@ Klasik **InFormEnter+** akışından esinlenen, temiz odalı, MIT lisanslı bir 
 ### GitHub sürümü
 
 1. [Son sürümü](https://github.com/cengizkemec/formenter/releases/latest) açın.
-2. `formenter-1.1.0.xpi` dosyasını indirin.
+2. `formenter-1.2.0.xpi` dosyasını indirin.
 3. Dosyayı Firefox'ta açıp kurulumu onaylayın.
 
 Sürüme eklenen XPI, Mozilla tarafından imzalanmış sürümdür; standart Firefox'a kurulur. Bir sürümde yalnızca imzasız ZIP varsa (örneğin yeni sürüm AMO incelemesindeyken) aşağıdaki geçici yükleme yöntemini kullanın.
@@ -54,11 +55,11 @@ Eklenti Firefox kapanınca kaldırılır. Geliştirme sürümünü denemenin en 
 
 ## Kullanım
 
-1. Herhangi bir metin alanına odaklanın. Alanın sağ kenarında mavi ok görünür.
-2. Oka tıklayarak menüyü açın.
+1. Herhangi bir metin alanının üzerine gelin veya alana odaklanın. Alanın sağ kenarında mavi bir Enter (↵) düğmesi görünür.
+2. Düğmeye tıklayarak menüyü açın.
 3. Kayıtlı bir öğe seçin veya **Profile ekle** ile alandaki değeri kaydedin.
 
-Oka sağ tıklarsanız alanların sol tarafına taşınır.
+Düğmeye sağ tıklarsanız alanların sol tarafına taşınır.
 
 ### Site erişimi
 

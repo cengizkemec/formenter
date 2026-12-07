@@ -35,14 +35,20 @@ button, input, select, textarea { font: inherit; }
   border: 0;
   border-radius: 4px;
   background: transparent;
-  pointer-events: auto;
+  pointer-events: none;
   cursor: pointer;
-  opacity: 0.88;
-  transition: opacity 120ms ease;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 120ms ease, visibility 120ms ease;
   will-change: transform;
 }
-.ife-marker:hover,
-.ife-marker:focus-visible { opacity: 1; outline: none; }
+.ife-marker.is-visible {
+  pointer-events: auto;
+  opacity: 0.9;
+  visibility: visible;
+}
+.ife-marker.is-visible:hover,
+.ife-marker.is-visible:focus-visible { opacity: 1; outline: none; }
 .ife-marker-inner {
   display: block;
   width: 100%;
@@ -51,9 +57,9 @@ button, input, select, textarea { font: inherit; }
   transition: transform 120ms ease;
   filter: drop-shadow(0 1px 2px rgba(12, 38, 90, 0.35));
 }
-.ife-marker:hover .ife-marker-inner { transform: scale(1.12); }
+.ife-marker.is-visible:hover .ife-marker-inner { transform: scale(1.12); }
 .ife-marker svg { display: block; width: 100%; height: 100%; border-radius: 4px; }
-.ife-marker.is-left { opacity: 0.94; }
+.ife-marker.is-visible.is-left { opacity: 0.94; }
 
 .ife-menu {
   position: fixed;
@@ -82,7 +88,7 @@ button, input, select, textarea { font: inherit; }
 }
 @media (prefers-reduced-motion: reduce) {
   .ife-menu { animation: none; }
-  .ife-marker-inner { transition: none; }
+  .ife-marker, .ife-marker-inner { transition: none; }
 }
 
 .ife-head {

@@ -11,7 +11,7 @@
   try {
     manifestVersion = global.browser.runtime.getManifest().version;
   } catch (_) {}
-  IFE.VERSION = manifestVersion || '1.1.0';
+  IFE.VERSION = manifestVersion || '1.2.0';
   IFE.SCHEMA_VERSION = 2;
   IFE.MAX_PROFILES = 64;
   IFE.MAX_LINES = 500;

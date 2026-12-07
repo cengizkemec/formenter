@@ -2,7 +2,7 @@
  * End-to-end smoke test in a real Firefox with the built extension.
  * Usage: node tests/e2e.mjs
  *
- * Requires a built package at web-ext-artifacts/formenter-1.1.0.zip
+ * Requires a built package at web-ext-artifacts/formenter-1.2.0.zip
  * and a local Firefox installation. Selenium Manager fetches geckodriver.
  */
 import assert from 'node:assert/strict';
@@ -18,7 +18,7 @@ process.env.MOZ_REMOTE_ALLOW_SYSTEM_ACCESS = '1';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.join(__dirname, '..');
-const zipPath = path.join(root, 'web-ext-artifacts', 'formenter-1.1.0.zip');
+const zipPath = path.join(root, 'web-ext-artifacts', 'formenter-1.2.0.zip');
 const docsDir = path.join(root, 'docs');
 const firefoxBinary = 'C:\\Program Files\\Mozilla Firefox\\firefox.exe';
 const EXT_ID = 'formenter@cengizkemec.github.io';
@@ -254,7 +254,7 @@ async function prepareTestBuild() {
   );
   assert.notEqual(patched, content, 'test build must open the shadow root for automation');
   zip.file('content.js', patched);
-  const output = path.join(root, 'web-ext-artifacts', 'formenter-1.1.0-e2e.zip');
+  const output = path.join(root, 'web-ext-artifacts', 'formenter-1.2.0-e2e.zip');
   fs.writeFileSync(output, await zip.generateAsync({ type: 'nodebuffer' }));
   return output;
 }
@@ -316,6 +316,28 @@ async function main() {
   await driver.get(baseUrl);
   await waitFor(async () => (await markerCount()) === 5, 15000, 'five field markers should appear');
   console.log('markers:', await markerCount());
+  assert.equal(
+    await shadow('return root.querySelectorAll(".ife-marker.is-visible").length;'),
+    0,
+    'markers should stay hidden until a field is hovered'
+  );
+  await driver.executeScript(
+    "document.getElementById('fullName').dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));"
+  );
+  await waitFor(
+    async () => (await shadow('return root.querySelectorAll(".ife-marker.is-visible").length;')) === 1,
+    3000,
+    'hovering a field should reveal its marker'
+  );
+  await driver.executeScript(
+    "document.getElementById('fullName').dispatchEvent(new MouseEvent('mouseout', { bubbles: true }));"
+  );
+  await waitFor(
+    async () => (await shadow('return root.querySelectorAll(".ife-marker.is-visible").length;')) === 0,
+    3000,
+    'leaving a field should hide its marker'
+  );
+  console.log('hover-only markers ok');
 
   const greeting = 'Hello! How can I help you?';
   await openMenuForMarker(0);
