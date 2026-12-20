@@ -2,6 +2,19 @@
 
 All notable changes to Formenter are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.3.0] — 2026-12-20
+
+### Added
+
+- **Inline suggestions while typing:** start typing in a text field or textarea and Formenter lists matching prepared texts below the field. The typed prefix is dimmed and the completion is highlighted; press `Tab` or `Enter` to complete, use `↑` / `↓` to choose, or `Esc` to dismiss. Matching is case- and diacritic-insensitive with Turkish `İ`/`I`/`ı` support (`CEN` → `CENGİZ KEMEÇ`).
+- **Usage-based ordering:** every inserted prepared text is counted (marker menu, popup, keyboard shortcuts and inline completion) and the most frequently used matches are listed first. Counts are stored per profile and travel with Firefox Sync and JSON exports.
+- **Inline suggestions switch** in the options page, enabled by default.
+
+### Changed
+
+- Profile data schema is now version 3; existing profiles are migrated automatically.
+- Version 1.3.0 supersedes 1.2.0 for the Mozilla Add-ons review.
+
 ## [1.2.0] — 2026-12-07
 
 ### Changed

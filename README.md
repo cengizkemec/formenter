@@ -18,6 +18,7 @@ It is a clean-room, MIT-licensed implementation inspired by the classic **InForm
 ## Highlights
 
 - **One-click snippets** — a marker appears when you hover a text input, password input or textarea, including fields inside iframes.
+- **Inline suggestions** — start typing in a field and Formenter suggests matching prepared texts. Type `CEN` to complete `CENGİZ KEMEÇ` with `Tab` or `Enter`; `↑`/`↓` picks another match and `Esc` closes the list. The most frequently used texts are ranked first.
 - **Hover-only marker** — the button stays hidden until you hover a field or focus it; only one marker is shown at a time.
 - **Site access control** — use Formenter everywhere, or restrict it to the hostnames, domains or page patterns you list.
 - **Profiles** — keep personal, work or project snippets in separate profiles; switch the active profile from the marker menu, toolbar popup or options page.
@@ -31,6 +32,8 @@ It is a clean-room, MIT-licensed implementation inspired by the classic **InForm
 - **Fast, isolated UI** — the menu lives in a shadow root, so page CSS does not break it and the page cannot style it accidentally.
 - **Privacy by design** — no telemetry, analytics, ads, remote code, or network requests. See [PRIVACY.md](PRIVACY.md).
 
+<img src="docs/suggestions.png" alt="Formenter inline suggestion completing CENGİZ KEMEÇ from the typed prefix CEN in a form field" width="900">
+
 ## Install
 
 ### Mozilla Add-ons (recommended)
@@ -40,7 +43,7 @@ Install the signed, reviewed version from [addons.mozilla.org/firefox/addon/form
 ### GitHub release
 
 1. Open the [latest release](https://github.com/cengizkemec/formenter/releases/latest).
-2. Download `formenter-1.2.0.xpi`.
+2. Download `formenter-1.3.0.xpi`.
 3. Open the file in Firefox and confirm the installation.
 
 The XPI attached to the release is the Mozilla-signed build, so it installs in standard Firefox. If a release contains only the unsigned ZIP (for example while a new version is in AMO review), use the temporary load method below.
@@ -60,6 +63,16 @@ The add-on disappears when Firefox restarts. This is the quickest way to test a 
 3. Pick a saved item, or click **Add to profile** to save the current field value.
 
 Right-click the button to move it to the left side of fields.
+
+### Inline suggestions
+
+Start typing in a text field, email field, search box or textarea. Formenter looks at the word before the caret (or the whole field text when it is the start of a snippet) and lists matching prepared texts from the active profile below the field:
+
+- Type `CEN` and the list shows `CENGİZ KEMEÇ` with the typed part dimmed and the completion highlighted. Press `Tab` or `Enter` to complete it, `↑`/`↓` to choose another suggestion, or `Esc` to dismiss the list. You can also click a suggestion.
+- Matching ignores case and Turkish accents (`CEN`, `cen` and `CİN` all match `CENGİZ KEMEÇ`). When completing inside a sentence, only the typed word is replaced, so `Sayın CEN` becomes `Sayın CENGİZ KEMEÇ`.
+- Suggestions are ranked by how often you have inserted each text (from the marker menu, toolbar popup, `Ctrl+1…9` or inline completion); the most used matches come first and show a small usage badge.
+- Dynamic items (password, clipboard, `$OldText$`, `$RandomText$` macros) and multi-field `~~` items are not offered inline; they stay in the marker menu.
+- Turn inline suggestions off in **Options → Inline suggestions**. The list also closes when you leave the field, scroll, resize or disable the extension.
 
 ### Site access
 
@@ -150,7 +163,7 @@ You can give a line a short menu name with `##` (for example `Hello! How can I h
 
 - Up to **64 profiles**, **500 items per profile**, and **2,000 characters per line**.
 - Profiles are stored in Firefox's local extension storage by default.
-- When **Firefox Sync** is enabled, Formenter stores each profile under a separate sync key (so one profile can use up to ~7.8 KB and all profiles up to the 100 KB Sync quota). Enabling Sync merges local and synced profiles; newer edits win on ID conflicts.
+- When **Firefox Sync** is enabled, Formenter stores each profile under a separate sync key (so one profile can use up to ~7.8 KB and all profiles up to the 100 KB Sync quota). Enabling Sync merges local and synced profiles; newer edits win on ID conflicts. Per-profile usage counts (how often each snippet was inserted) are stored in the profile and sync with it.
 - **Export profiles** writes a JSON file with profiles, the active profile and settings. **Import profiles** can merge or replace them.
 - **Reset all data** deletes local profiles, clears Formenter's Firefox Sync data and restores the sample profile.
 - Saved snippets are plain text. Do not store secrets you would not want in your Firefox profile or Firefox Sync account.
@@ -163,7 +176,7 @@ Use **Reset all data** in the options page, or remove the extension. If Sync is 
 
 | Permission | Why it is needed |
 | --- | --- |
-| Access your data for all websites (`<all_urls>`) | Firefox injects the content script into pages so it can check whether the current site is allowed and, when it is, place markers next to text fields. On sites outside your allowlist it exits without reading fields. Nothing is sent anywhere. |
+| Access your data for all websites (`<all_urls>`) | Firefox injects the content script into pages so it can check whether the current site is allowed and, when it is, place markers next to text fields. On an allowed site it also evaluates the text you type locally to show matching prepared texts while inline suggestions are enabled. On sites outside your allowlist it exits without reading fields. Nothing is sent anywhere. |
 | `storage` | Stores profiles, settings and optional Firefox Sync data. |
 | `contextMenus` | Adds the right-click **Formenter** menu. |
 | `activeTab` | Lets the toolbar popup open the menu on the current tab. |
@@ -196,7 +209,7 @@ The repository is plain Vanilla JS — no bundler, transpiler or generated code 
 
 ### End-to-end test
 
-The E2E test launches a real Firefox, installs the built ZIP temporarily and verifies the marker menu, single/multi-field filling, Shift/Ctrl behaviour, password macro, adding values to a profile, options autosave, language switching, Sync toggling and the popup. It also produces the screenshots in `docs/`. For DOM automation only, the test zip is patched to use an open shadow root; the production build uses a closed root.
+The E2E test launches a real Firefox, installs the built ZIP temporarily and verifies the marker menu, inline suggestions (prefix completion, Turkish matching, frequency ranking, navigation), single/multi-field filling, Shift/Ctrl behaviour, password macro, adding values to a profile, options autosave, language switching, Sync toggling and the popup. It also produces the screenshots in `docs/`. For DOM automation only, the test zip is patched to use an open shadow root; the production build uses a closed root.
 
 ```bash
 node node_modules/web-ext/bin/web-ext.js build
@@ -224,7 +237,7 @@ The signed XPI is written to `web-ext-artifacts/`. Version numbers must match `m
 ```text
 manifest.json          Firefox MV3 manifest and commands
 background.js          storage, Firefox Sync, context menus, browser commands
-content.js             field markers, menu UI, insertion logic
+content.js             field markers, inline suggestions, menu UI, insertion logic
 content-style.js       shadow-root CSS
 shared/core.js         profile model, line parser, macros, password generator
 shared/i18n.js         Turkish + English UI strings

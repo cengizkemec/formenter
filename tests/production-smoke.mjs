@@ -15,7 +15,8 @@ import firefox from 'selenium-webdriver/firefox.js';
 process.env.MOZ_REMOTE_ALLOW_SYSTEM_ACCESS = '1';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.join(__dirname, '..');
-const zipPath = path.join(root, 'web-ext-artifacts', 'formenter-1.2.0.zip');
+const manifest = JSON.parse(fs.readFileSync(path.join(root, 'manifest.json'), 'utf8'));
+const zipPath = path.join(root, 'web-ext-artifacts', `formenter-${manifest.version}.zip`);
 const firefoxBinary = 'C:\\Program Files\\Mozilla Firefox\\firefox.exe';
 
 if (!fs.existsSync(zipPath)) {
@@ -63,10 +64,18 @@ try {
 
   const field = await driver.findElement(By.id('name'));
   await field.click();
+  await driver.actions().sendKeys('Bes').perform();
+  await driver.actions().sendKeys(Key.ENTER).perform();
+  await driver.wait(async () => (await field.getAttribute('value')) === 'Best regards,' , 6000);
+  console.log('production smoke: inline suggestion accepted with Enter inside closed shadow root');
+
+  await field.click();
+  await driver.actions().keyDown(Key.CONTROL).sendKeys('a').keyUp(Key.CONTROL).perform();
+  await driver.actions().sendKeys(Key.BACK_SPACE).perform();
   await driver.actions().keyDown(Key.CONTROL).sendKeys('1').keyUp(Key.CONTROL).perform();
 
   await driver.wait(async () => (await field.getAttribute('value')) === 'Hello! How can I help you?', 6000);
-  console.log('PRODUCTION SMOKE PASSED: closed shadow root + Ctrl+1 insertion');
+  console.log('PRODUCTION SMOKE PASSED: closed shadow root + inline suggestion + Ctrl+1 insertion');
 } catch (error) {
   console.error('PRODUCTION SMOKE FAILED:', error);
   process.exitCode = 1;

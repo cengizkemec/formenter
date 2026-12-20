@@ -2,7 +2,7 @@
  * End-to-end smoke test in a real Firefox with the built extension.
  * Usage: node tests/e2e.mjs
  *
- * Requires a built package at web-ext-artifacts/formenter-1.2.0.zip
+ * Requires a built package at web-ext-artifacts/formenter-<version>.zip
  * and a local Firefox installation. Selenium Manager fetches geckodriver.
  */
 import assert from 'node:assert/strict';
@@ -11,14 +11,16 @@ import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import JSZip from 'jszip';
-import { Builder, By } from 'selenium-webdriver';
+import { Builder, By, Key } from 'selenium-webdriver';
 import firefox from 'selenium-webdriver/firefox.js';
 
 process.env.MOZ_REMOTE_ALLOW_SYSTEM_ACCESS = '1';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.join(__dirname, '..');
-const zipPath = path.join(root, 'web-ext-artifacts', 'formenter-1.2.0.zip');
+const manifest = JSON.parse(fs.readFileSync(path.join(root, 'manifest.json'), 'utf8'));
+const VERSION = manifest.version;
+const zipPath = path.join(root, 'web-ext-artifacts', `formenter-${VERSION}.zip`);
 const docsDir = path.join(root, 'docs');
 const firefoxBinary = 'C:\\Program Files\\Mozilla Firefox\\firefox.exe';
 const EXT_ID = 'formenter@cengizkemec.github.io';
@@ -222,9 +224,23 @@ async function fieldValue(id) {
 async function setFieldValue(id, value) {
   await driver.executeScript(
     `const el = document.getElementById(${JSON.stringify(id)});
+     el.focus();
      const proto = el.tagName === 'TEXTAREA' ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
      Object.getOwnPropertyDescriptor(proto, 'value').set.call(el, ${JSON.stringify(value)});
+     if (typeof el.setSelectionRange === 'function') el.setSelectionRange(el.value.length, el.value.length);
      el.dispatchEvent(new Event('input', { bubbles: true }));`
+  );
+}
+
+async function suggestionLabels() {
+  return shadow(
+    'return Array.from(root.querySelectorAll(".ife-suggest .ife-suggest-item .ife-suggest-label")).map((node) => node.textContent);'
+  );
+}
+
+async function activeSuggestion() {
+  return shadow(
+    'return root.querySelector(".ife-suggest .ife-suggest-item.is-active .ife-suggest-label")?.textContent || "";'
   );
 }
 
@@ -254,7 +270,7 @@ async function prepareTestBuild() {
   );
   assert.notEqual(patched, content, 'test build must open the shadow root for automation');
   zip.file('content.js', patched);
-  const output = path.join(root, 'web-ext-artifacts', 'formenter-1.2.0-e2e.zip');
+  const output = path.join(root, 'web-ext-artifacts', `formenter-${VERSION}-e2e.zip`);
   fs.writeFileSync(output, await zip.generateAsync({ type: 'nodebuffer' }));
   return output;
 }
@@ -352,6 +368,98 @@ async function main() {
   await waitFor(async () => (await fieldValue('fullName')) === greeting, 5000, 'prepared text should fill the field');
   console.log('single insertion ok');
 
+  // Inline suggestions: typing a prefix shows matching prepared texts, completion works from the keyboard.
+  await setFieldValue('fullName', 'Bes');
+  await waitFor(async () => (await suggestionLabels())[0] === 'Best regards,', 6000, 'typing Bes should suggest Best regards,');
+  await driver.actions().sendKeys(Key.ENTER).perform();
+  await waitFor(async () => (await fieldValue('fullName')) === 'Best regards,', 5000, 'Enter should accept the suggestion');
+  assert.equal(await shadow('return root.querySelectorAll(".ife-suggest").length;'), 0, 'suggestion popup should close after accepting');
+
+  await setFieldValue('fullName', 'Hel');
+  await waitFor(async () => (await suggestionLabels())[0] === greeting, 6000, 'typing Hel should suggest the greeting');
+  await driver.actions().sendKeys(Key.TAB).perform();
+  await waitFor(async () => (await fieldValue('fullName')) === greeting, 5000, 'Tab should accept the suggestion');
+  console.log('inline suggestions: Enter and Tab completion ok');
+
+  // Add CENGİZ KEMEÇ through the add panel, then complete it from "CEN".
+  await setFieldValue('fullName', 'CENGİZ KEMEÇ');
+  await openMenuForMarker(0);
+  const openedAdd = await shadow(
+    `const action = root.querySelector('.ife-menu .ife-quick .ife-action');
+     if (!action) return false;
+     action.click();
+     return true;`
+  );
+  assert.equal(openedAdd, true);
+  await waitFor(async () => {
+    return shadow('return !!root.querySelector(".ife-menu .ife-panel .ife-btn.primary");');
+  }, 4000, 'add panel should open for the inline suggestion snippet');
+  assert.equal(await shadow('return root.querySelector(".ife-panel textarea").value;'), 'CENGİZ KEMEÇ');
+  await shadow('root.querySelector(".ife-panel .ife-btn.primary").click(); return true;');
+  await waitFor(async () => (await itemLabels()).includes('CENGİZ KEMEÇ'), 6000, 'CENGİZ KEMEÇ should be saved');
+  await shadow('root.querySelector(".ife-menu .ife-close")?.click(); return true;');
+
+  await setFieldValue('fullName', 'Sayın CEN');
+  await waitFor(async () => (await suggestionLabels())[0] === 'CENGİZ KEMEÇ', 6000, 'CEN should suggest CENGİZ KEMEÇ');
+  const highlighted = await shadow(
+    `const label = root.querySelector('.ife-suggest-item .ife-suggest-label');
+     if (!label) return null;
+     return {
+       typed: label.querySelector('.ife-suggest-typed')?.textContent || '',
+       rest: label.querySelector('.ife-suggest-rest')?.textContent || ''
+     };`
+  );
+  assert.deepEqual(highlighted, { typed: 'CEN', rest: 'GİZ KEMEÇ' }, 'typed prefix and completion should be highlighted');
+  await driver.actions().sendKeys(Key.ENTER).perform();
+  await waitFor(
+    async () => (await fieldValue('fullName')) === 'Sayın CENGİZ KEMEÇ',
+    5000,
+    'inline completion should replace only the typed word'
+  );
+
+  // Add a similar snippet at the top with Ctrl-click; the more frequently used item must still rank first.
+  await setFieldValue('fullName', 'CENGİZ KEMEÇ (iş)');
+  await openMenuForMarker(0);
+  const quickAdded = await shadow(
+    `const action = root.querySelector('.ife-menu .ife-quick .ife-action');
+     if (!action) return false;
+     action.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, ctrlKey: true }));
+     return true;`
+  );
+  assert.equal(quickAdded, true);
+  await waitFor(async () => (await itemLabels())[0] === 'CENGİZ KEMEÇ (iş)', 6000, 'Ctrl-click add should put the item at the top');
+  await shadow('root.querySelector(".ife-menu .ife-close")?.click(); return true;');
+
+  await setFieldValue('fullName', 'CEN');
+  await waitFor(async () => (await suggestionLabels()).length === 2, 6000, 'two CEN suggestions should appear');
+  let suggestions = await suggestionLabels();
+  assert.deepEqual(
+    suggestions,
+    ['CENGİZ KEMEÇ', 'CENGİZ KEMEÇ (iş)'],
+    'the most used suggestion should rank above a newer item at the top of the profile'
+  );
+  assert.equal(
+    await shadow('return root.querySelector(".ife-suggest-item .ife-suggest-meta")?.textContent || "";'),
+    '×1',
+    'usage count should be shown on the suggestion'
+  );
+  await waitFor(async () => (await shadow('return !!root.querySelector(".ife-toast.show");')) === false, 5000, 'toast should fade before the screenshot');
+  await screenshot('suggestions.png');
+  await driver.actions().sendKeys(Key.ARROW_DOWN).perform();
+  await waitFor(async () => (await activeSuggestion()) === 'CENGİZ KEMEÇ (iş)', 3000, 'ArrowDown should select the next suggestion');
+  await driver.actions().sendKeys(Key.ARROW_UP).perform();
+  await waitFor(async () => (await activeSuggestion()) === 'CENGİZ KEMEÇ', 3000, 'ArrowUp should select the previous suggestion');
+  await driver.actions().sendKeys(Key.ENTER).perform();
+  await waitFor(async () => (await fieldValue('fullName')) === 'CENGİZ KEMEÇ', 5000, 'the top suggestion should complete the field');
+
+  await setFieldValue('fullName', 'CEN');
+  await waitFor(async () => (await suggestionLabels()).length === 2, 6000, 'suggestions should open again');
+  await driver.actions().sendKeys(Key.ESCAPE).perform();
+  await waitFor(async () => (await shadow('return root.querySelectorAll(".ife-suggest").length;')) === 0, 3000, 'Escape should close suggestions');
+  assert.equal(await fieldValue('fullName'), 'CEN', 'Escape should leave the typed text alone');
+  await setFieldValue('fullName', '');
+  console.log('inline suggestions: Turkish prefix, frequency ranking, navigation and Escape ok');
+
   await openMenuForMarker(1);
   await clickMenuItem('First prepared text | Second prepared text');
   await waitFor(async () => (await fieldValue('email')) === 'First prepared text', 5000, 'multi-fill first segment');
@@ -420,6 +528,11 @@ async function main() {
   await waitFor(async () => (await driver.findElement(By.id('profileName'))).getAttribute('value') !== '');
   await driver.manage().window().setRect({ width: 1280, height: 1180, x: 0, y: 0 });
   await screenshot('options.png');
+  assert.equal(
+    await driver.findElement(By.id('suggestToggle')).isSelected(),
+    true,
+    'inline suggestions should be enabled by default in options'
+  );
 
   const insertResponse = await driver.executeScript(async () => {
     const tabs = await browser.tabs.query({});

@@ -12,6 +12,7 @@
   const els = {
     languageSelect: $('languageSelect'),
     enabledToggle: $('enabledToggle'),
+    suggestToggle: $('suggestToggle'),
     syncToggle: $('syncToggle'),
     newProfile: $('newProfile'),
     profileList: $('profileList'),
@@ -96,6 +97,7 @@
   function bindEvents() {
     els.languageSelect.addEventListener('change', onLanguageChange);
     els.enabledToggle.addEventListener('change', onEnabledChange);
+    els.suggestToggle.addEventListener('change', onSuggestionsChange);
     els.syncToggle.addEventListener('change', onSyncChange);
     els.siteAccess.addEventListener('change', onSiteAccessChange);
     els.siteForm.addEventListener('submit', onAddSite);
@@ -176,6 +178,7 @@
   function applyControls() {
     els.languageSelect.value = app.settings.uiLanguage;
     els.enabledToggle.checked = app.settings.enabled;
+    els.suggestToggle.checked = app.settings.suggestionsEnabled;
     els.syncToggle.checked = app.settings.syncEnabled;
     els.siteAccess.value = app.settings.siteAccess;
     els.siteInput.setAttribute('aria-label', app.t('sitesAddLabel'));
@@ -548,6 +551,17 @@
     const response = await sendMessage({ type: 'settings:update', patch: { enabled: desired } });
     if (!response || !response.ok) {
       els.enabledToggle.checked = !desired;
+      showToast(app.t('toastError'));
+      return;
+    }
+    app.settings = IFE.normalizeSettings(response.state.settings);
+  }
+
+  async function onSuggestionsChange() {
+    const desired = els.suggestToggle.checked;
+    const response = await sendMessage({ type: 'settings:update', patch: { suggestionsEnabled: desired } });
+    if (!response || !response.ok) {
+      els.suggestToggle.checked = !desired;
       showToast(app.t('toastError'));
       return;
     }

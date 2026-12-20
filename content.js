@@ -42,6 +42,17 @@
   let menuOpen = false;
   let itemButtons = [];
 
+  let suggestEl = null;
+  let suggestOpen = false;
+  let suggestRows = [];
+  let suggestIndex = -1;
+  let suggestField = null;
+  let suggestOutsideHandler = null;
+  let profileCache = null;
+  let profileCachePromise = null;
+  let profileCacheTimer = 0;
+  let suppressSuggestInput = false;
+
   let mutationObserver = null;
   let scanTimer = 0;
   let positionFrame = 0;
@@ -83,7 +94,9 @@
   function bindStorageWatcher() {
     try {
       browser.storage.onChanged.addListener(function (changes, area) {
-        if (area !== 'local' || !changes.settings) return;
+        if (area !== 'local') return;
+        if ((changes.profiles || changes.activeProfileId) && profileCache) scheduleProfileCacheRefresh();
+        if (!changes.settings) return;
         const next = IFE.normalizeSettings(changes.settings.newValue);
         const languageChanged = next.uiLanguage !== settings.uiLanguage;
         settings = next;
@@ -92,8 +105,12 @@
           if (isSiteAllowedHere()) start();
           return;
         }
-        if (languageChanged && menuOpen) closeMenu();
+        if (languageChanged) {
+          if (menuOpen) closeMenu();
+          if (suggestOpen) closeSuggestions();
+        }
         applySettings();
+        if (!settings.suggestionsEnabled) closeSuggestions();
       });
     } catch (_) {}
   }
@@ -172,6 +189,7 @@
     if (!settings.enabled) {
       clearMarkers();
       if (menuOpen) closeMenu();
+      closeSuggestions();
       stopObserver();
       return;
     }
@@ -179,10 +197,12 @@
     if (!isSiteAllowedHere()) {
       clearMarkers();
       if (menuOpen) closeMenu();
+      closeSuggestions();
       stopObserver();
       return;
     }
 
+    if (!settings.suggestionsEnabled && suggestOpen) closeSuggestions();
     startObserver();
     scan();
   }
@@ -194,6 +214,7 @@
     document.addEventListener('mouseout', onPointerOut, true);
     document.addEventListener('contextmenu', onContextMenu, true);
     document.addEventListener('keydown', onPageKeydown, true);
+    document.addEventListener('input', onFieldInput, true);
     window.addEventListener('scroll', onScroll, { capture: true, passive: true });
     window.addEventListener('resize', onResize, { passive: true });
     document.addEventListener('visibilitychange', function () {
@@ -528,6 +549,7 @@
     }
 
     if (menuOpen) closeMenu();
+    closeSuggestions();
     lastField = field;
     targetField = field;
     showMarker(field);
@@ -595,6 +617,7 @@
     }
 
     menuState = response.state;
+    adoptProfileCache(menuState);
     settings = IFE.normalizeSettings(menuState.settings);
     if (!settings.enabled) {
       closeMenu();
@@ -644,6 +667,7 @@
         return;
       }
       menuState = resp.state;
+      adoptProfileCache(menuState);
       settings = IFE.normalizeSettings(menuState.settings);
       const next = IFE.activeProfile(menuState);
       renderMenu();
@@ -970,7 +994,9 @@
   }
 
   function onPageKeydown(event) {
-    if (event.defaultPrevented || event.isComposing || event.repeat) return;
+    if (event.defaultPrevented || event.isComposing) return;
+    if (suggestOpen && handleSuggestKeydown(event)) return;
+    if (event.repeat) return;
 
     if (event.key === 'Escape' && menuOpen) {
       event.preventDefault();
@@ -1024,6 +1050,7 @@
   function onFocusOut(event) {
     const field = getTextField(event.target);
     if (!field) return;
+    if (suggestField === field) closeSuggestions();
     scheduleMarkerHide(field);
   }
 
@@ -1052,11 +1079,13 @@
 
   function onScroll(event) {
     if (menuOpen && !isEventInsideUi(event)) closeMenu();
+    if (suggestOpen && !isEventInsideUi(event)) closeSuggestions();
     schedulePositions();
   }
 
   function onResize() {
     if (menuOpen) closeMenu();
+    if (suggestOpen) closeSuggestions();
     schedulePositions();
   }
 
@@ -1068,6 +1097,352 @@
     if (!element || !isTextField(element)) return null;
     if (element.disabled || element.readOnly) return null;
     return element;
+  }
+
+  function scheduleProfileCacheRefresh() {
+    clearTimeout(profileCacheTimer);
+    profileCacheTimer = setTimeout(function () {
+      profileCacheTimer = 0;
+      refreshProfileCache();
+    }, 150);
+  }
+
+  function adoptProfileCache(state) {
+    if (!state || !Array.isArray(state.profiles)) return;
+    profileCache = {
+      profiles: state.profiles,
+      activeProfileId: state.activeProfileId
+    };
+  }
+
+  function refreshProfileCache() {
+    if (profileCachePromise) return profileCachePromise;
+    profileCachePromise = (async function () {
+      const resp = await sendMessage({ type: 'state:get' });
+      profileCachePromise = null;
+      if (resp && resp.ok && resp.state) adoptProfileCache(resp.state);
+      return profileCache;
+    })();
+    return profileCachePromise;
+  }
+
+  function activeCachedProfile() {
+    return profileCache ? IFE.activeProfile(profileCache) : null;
+  }
+
+  function optimisticallyBumpUsage(line) {
+    const profile = activeCachedProfile();
+    if (!profile || !Array.isArray(profile.lines) || profile.lines.indexOf(line) === -1) return;
+    const usage = profile.usage && typeof profile.usage === 'object' ? profile.usage : {};
+    const previous = usage[line] && typeof usage[line] === 'object' ? usage[line] : null;
+    usage[line] = {
+      count: Math.min(IFE.MAX_USAGE_COUNT, (previous ? Number(previous.count) || 0 : 0) + 1),
+      lastUsed: Date.now()
+    };
+    profile.usage = usage;
+  }
+
+  function recordUsage(line) {
+    if (typeof line !== 'string' || !line) return;
+    optimisticallyBumpUsage(line);
+    sendMessage({ type: 'item:used', raw: line }).then(function (resp) {
+      if (resp && resp.ok && resp.state) adoptProfileCache(resp.state);
+    });
+  }
+
+  function isSuggestibleField(field) {
+    if (!field || !isTextField(field) || field.disabled || field.readOnly) return false;
+    if (field.matches('input')) {
+      const type = (field.getAttribute('type') || 'text').toLowerCase();
+      if (type === 'password') return false;
+    }
+    return isFillable(field);
+  }
+
+  function onFieldInput(event) {
+    if (suppressSuggestInput) return;
+    if (!isActiveHere() || !settings.suggestionsEnabled) {
+      if (suggestOpen) closeSuggestions();
+      return;
+    }
+    const field = getTextField(event.target);
+    if (!field || !isSuggestibleField(field)) {
+      if (suggestOpen) closeSuggestions();
+      return;
+    }
+    if (event.isComposing) return;
+
+    if (!profileCache) {
+      refreshProfileCache().then(function () {
+        if (document.activeElement === field) updateSuggestions(field);
+      });
+      return;
+    }
+    updateSuggestions(field);
+  }
+
+  function updateSuggestions(field) {
+    if (!field || !field.isConnected) {
+      closeSuggestions();
+      return;
+    }
+    const profile = activeCachedProfile();
+    if (!profile) {
+      closeSuggestions();
+      return;
+    }
+
+    const value = getFieldValue(field);
+    let caretStart = value.length;
+    let caretEnd = value.length;
+    try {
+      if (typeof field.selectionStart === 'number') caretStart = field.selectionStart;
+      if (typeof field.selectionEnd === 'number') caretEnd = field.selectionEnd;
+    } catch (_) {}
+
+    const rows = IFE.suggestItems(profile, {
+      value: value,
+      caretStart: caretStart,
+      caretEnd: caretEnd,
+      multiline: field.tagName === 'TEXTAREA'
+    });
+    if (!rows.length) {
+      closeSuggestions();
+      return;
+    }
+    renderSuggestions(field, rows);
+  }
+
+  function ensureSuggestEl() {
+    if (suggestEl && suggestEl.isConnected) return suggestEl;
+    suggestEl = document.createElement('div');
+    suggestEl.className = 'ife-suggest';
+    suggestEl.addEventListener('mousedown', function (event) {
+      event.preventDefault();
+    });
+    layer.appendChild(suggestEl);
+    return suggestEl;
+  }
+
+  function renderSuggestions(field, rows) {
+    const el = ensureSuggestEl();
+    el.textContent = '';
+    suggestRows = rows;
+    suggestField = field;
+    suggestIndex = 0;
+    suggestOpen = true;
+
+    const list = document.createElement('div');
+    list.className = 'ife-suggest-list';
+    list.setAttribute('role', 'listbox');
+    list.setAttribute('aria-label', t('suggestLabel'));
+
+    rows.forEach(function (row, index) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'ife-suggest-item' + (index === suggestIndex ? ' is-active' : '');
+      button.id = 'ife-suggest-opt-' + index;
+      button.setAttribute('role', 'option');
+      button.setAttribute('aria-selected', index === suggestIndex ? 'true' : 'false');
+
+      const label = document.createElement('span');
+      label.className = 'ife-suggest-label';
+      appendHighlightedText(label, row.text, row.matchStart, row.matchEnd);
+
+      const meta = document.createElement('span');
+      meta.className = 'ife-suggest-meta';
+      if (row.count > 0) {
+        meta.textContent = '×' + row.count;
+        meta.title = t('suggestUsage', { n: row.count });
+      }
+
+      button.append(label, meta);
+      button.addEventListener('mouseenter', function () {
+        setSuggestIndex(index, false);
+      });
+      button.addEventListener('click', function (event) {
+        event.preventDefault();
+        event.stopPropagation();
+        acceptSuggestion(index);
+      });
+      list.appendChild(button);
+    });
+
+    const hint = document.createElement('div');
+    hint.className = 'ife-suggest-hint';
+    hint.textContent = t('suggestHint');
+
+    el.append(list, hint);
+    placeSuggestions(field);
+    bindSuggestOutside();
+  }
+
+  function foldWithMap(text) {
+    const source = String(text);
+    let folded = '';
+    const map = [];
+    let offset = 0;
+    for (const ch of source) {
+      const part = IFE.foldSearch(ch);
+      for (let i = 0; i < part.length; i++) map.push(offset);
+      folded += part;
+      offset += ch.length;
+    }
+    map.push(source.length);
+    return { folded: folded, map: map };
+  }
+
+  function appendHighlightedText(container, text, matchStart, matchEnd) {
+    const source = String(text);
+    const info = foldWithMap(source);
+    const startIndex = Math.max(0, Math.min(matchStart, info.folded.length));
+    const endIndex = Math.max(startIndex, Math.min(matchEnd, info.folded.length));
+    const start = info.map[startIndex];
+    const end = info.map[endIndex];
+
+    if (start > 0) container.appendChild(document.createTextNode(source.slice(0, start)));
+    if (end > start) {
+      const typed = document.createElement('span');
+      typed.className = 'ife-suggest-typed';
+      typed.textContent = source.slice(start, end);
+      container.appendChild(typed);
+    }
+    if (end < source.length) {
+      const rest = document.createElement('span');
+      rest.className = 'ife-suggest-rest';
+      rest.textContent = source.slice(end);
+      container.appendChild(rest);
+    }
+  }
+
+  function setSuggestIndex(index, scroll) {
+    if (!suggestEl || !suggestRows.length) return;
+    const count = suggestRows.length;
+    suggestIndex = ((index % count) + count) % count;
+    const items = suggestEl.querySelectorAll('.ife-suggest-item');
+    items.forEach(function (node, i) {
+      const active = i === suggestIndex;
+      node.classList.toggle('is-active', active);
+      node.setAttribute('aria-selected', active ? 'true' : 'false');
+    });
+    if (scroll !== false) {
+      const list = suggestEl.querySelector('.ife-suggest-list');
+      const activeNode = items[suggestIndex];
+      if (list && activeNode) {
+        if (activeNode.offsetTop < list.scrollTop) list.scrollTop = activeNode.offsetTop;
+        else if (activeNode.offsetTop + activeNode.offsetHeight > list.scrollTop + list.clientHeight) {
+          list.scrollTop = activeNode.offsetTop + activeNode.offsetHeight - list.clientHeight;
+        }
+      }
+    }
+  }
+
+  function placeSuggestions(field) {
+    if (!suggestEl || !field) return;
+    const rect = field.getBoundingClientRect();
+    const margin = 8;
+    const viewportW = window.innerWidth || document.documentElement.clientWidth || 0;
+    const viewportH = window.innerHeight || document.documentElement.clientHeight || 0;
+    const width = Math.max(220, Math.min(360, rect.width || 0, viewportW - margin * 2));
+    suggestEl.style.width = Math.round(width) + 'px';
+    const height = suggestEl.offsetHeight || 180;
+
+    let left = rect.left;
+    if (left + width > viewportW - margin) left = viewportW - width - margin;
+    if (left < margin) left = margin;
+
+    let top = rect.bottom + 4;
+    if (top + height > viewportH - margin) {
+      const above = rect.top - height - 4;
+      if (above >= margin) top = above;
+      else top = Math.max(margin, viewportH - height - margin);
+    }
+
+    suggestEl.style.left = Math.round(left) + 'px';
+    suggestEl.style.top = Math.round(top) + 'px';
+  }
+
+  function bindSuggestOutside() {
+    if (suggestOutsideHandler) return;
+    suggestOutsideHandler = function (event) {
+      if (!suggestOpen) return;
+      if (isEventInsideUi(event)) return;
+      closeSuggestions();
+    };
+    document.addEventListener('pointerdown', suggestOutsideHandler, true);
+  }
+
+  function unbindSuggestOutside() {
+    if (!suggestOutsideHandler) return;
+    document.removeEventListener('pointerdown', suggestOutsideHandler, true);
+    suggestOutsideHandler = null;
+  }
+
+  function closeSuggestions() {
+    unbindSuggestOutside();
+    if (suggestEl) {
+      suggestEl.remove();
+      suggestEl = null;
+    }
+    suggestOpen = false;
+    suggestRows = [];
+    suggestIndex = -1;
+    suggestField = null;
+  }
+
+  function acceptSuggestion(index) {
+    const field = suggestField;
+    const row = suggestRows[index];
+    if (!field || !field.isConnected || !row) return;
+    const value = getFieldValue(field);
+    const start = Math.max(0, Math.min(value.length, row.rangeStart));
+    const end = Math.max(start, Math.min(value.length, row.rangeEnd));
+    const nextValue = value.slice(0, start) + row.text + value.slice(end);
+    const caret = start + row.text.length;
+    closeSuggestions();
+    setFieldValue(field, nextValue);
+    try {
+      field.focus({ preventScroll: true });
+      if (typeof field.setSelectionRange === 'function') field.setSelectionRange(caret, caret);
+    } catch (_) {}
+    recordUsage(row.line);
+  }
+
+  function handleSuggestKeydown(event) {
+    if (!suggestOpen) return false;
+    const activeField = getTextField(document.activeElement);
+    if (!activeField || activeField !== suggestField) {
+      closeSuggestions();
+      return false;
+    }
+
+    const key = event.key;
+    const plain = !event.ctrlKey && !event.altKey && !event.metaKey;
+    if ((key === 'ArrowDown' || key === 'ArrowUp') && plain && !event.shiftKey) {
+      event.preventDefault();
+      event.stopPropagation();
+      if (suggestRows.length) setSuggestIndex(suggestIndex + (key === 'ArrowDown' ? 1 : -1));
+      return true;
+    }
+    if (key === 'Enter' && plain && !event.shiftKey && suggestIndex >= 0) {
+      event.preventDefault();
+      event.stopPropagation();
+      acceptSuggestion(suggestIndex);
+      return true;
+    }
+    if (key === 'Tab' && plain && !event.shiftKey && suggestIndex >= 0) {
+      event.preventDefault();
+      event.stopPropagation();
+      acceptSuggestion(suggestIndex);
+      return true;
+    }
+    if (key === 'Escape' && plain) {
+      event.preventDefault();
+      event.stopPropagation();
+      closeSuggestions();
+      return true;
+    }
+    return false;
   }
 
   async function insertNth(number, field) {
@@ -1096,6 +1471,7 @@
   }
 
   async function insertItem(field, item, mods) {
+    closeSuggestions();
     if (!field || !field.isConnected) {
       showToast(t('toastNoField'));
       return;
@@ -1140,6 +1516,7 @@
     if (mods && mods.ctrl) {
       const text = resolved.segments.join(field.tagName === 'TEXTAREA' ? '\n' : ' ');
       insertAtCursor(field, text);
+      recordUsage(item.raw);
       return;
     }
 
@@ -1163,6 +1540,7 @@
         showToast(t('menuFillPartial', { n: filled }));
       }
     }
+    if (filled > 0) recordUsage(item.raw);
 
     try {
       field.focus({ preventScroll: true });
@@ -1248,10 +1626,14 @@
   }
 
   function dispatchValueEvents(field) {
+    suppressSuggestInput = true;
     try {
       field.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
       field.dispatchEvent(new Event('change', { bubbles: true }));
-    } catch (_) {}
+    } catch (_) {
+    } finally {
+      suppressSuggestInput = false;
+    }
   }
 
   function showAddPanel(prefill, position) {
@@ -1355,6 +1737,7 @@
       return false;
     }
     menuState = resp.state;
+    adoptProfileCache(menuState);
     settings = IFE.normalizeSettings(menuState.settings);
     showToast(t('menuSaved'));
     return true;

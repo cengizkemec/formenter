@@ -18,6 +18,7 @@ Klasik **InFormEnter+** akışından esinlenen, temiz odalı, MIT lisanslı bir 
 ## Öne çıkanlar
 
 - **Tek tıkla metin** — metin girişleri, şifre alanları ve textarea'ların yanında; iframe içindeki alanlarda da çalışan işaret.
+- **Satır içi öneriler** — bir alana yazmaya başlayın, Formenter eşleşen hazır metinleri önersin. `CEN` yazıp `Tab` veya `Enter` ile `CENGİZ KEMEÇ` metnini tamamlayın; `↑`/`↓` diğer eşleşmeyi seçer, `Esc` listeyi kapatır. En sık kullanılan metinler üstte sıralanır.
 - **Yalnızca üzerine gelince görünen işaret** — düğme, bir alanın üzerine gelene veya alan odaklanana kadar gizli kalır; aynı anda yalnızca bir işaret gösterilir.
 - **Site erişimi denetimi** — Formenter'ı her yerde kullanın veya yalnızca listelediğiniz alan adları, etki alanları ya da sayfa desenleriyle sınırlayın.
 - **Profiller** — kişisel, iş veya proje metinlerini ayrı profillerde tutun; etkin profili işaret menüsünden, araç çubuğu penceresinden veya seçeneklerden değiştirin.
@@ -31,6 +32,8 @@ Klasik **InFormEnter+** akışından esinlenen, temiz odalı, MIT lisanslı bir 
 - **Hızlı, yalıtılmış arayüz** — menü shadow root içinde çalışır; sayfa CSS'i menüyü bozamaz.
 - **Tasarımdan gizlilik** — telemetri, analiz, reklam, uzaktan kod veya ağ isteği yok. [PRIVACY.md](PRIVACY.md) dosyasına bakın.
 
+<img src="docs/suggestions.png" alt="Form alanına yazılan CEN önekini CENGİZ KEMEÇ olarak tamamlayan Formenter satır içi önerisi" width="900">
+
 ## Kurulum
 
 ### Mozilla Add-ons (önerilen)
@@ -40,7 +43,7 @@ Klasik **InFormEnter+** akışından esinlenen, temiz odalı, MIT lisanslı bir 
 ### GitHub sürümü
 
 1. [Son sürümü](https://github.com/cengizkemec/formenter/releases/latest) açın.
-2. `formenter-1.2.0.xpi` dosyasını indirin.
+2. `formenter-1.3.0.xpi` dosyasını indirin.
 3. Dosyayı Firefox'ta açıp kurulumu onaylayın.
 
 Sürüme eklenen XPI, Mozilla tarafından imzalanmış sürümdür; standart Firefox'a kurulur. Bir sürümde yalnızca imzasız ZIP varsa (örneğin yeni sürüm AMO incelemesindeyken) aşağıdaki geçici yükleme yöntemini kullanın.
@@ -60,6 +63,16 @@ Eklenti Firefox kapanınca kaldırılır. Geliştirme sürümünü denemenin en 
 3. Kayıtlı bir öğe seçin veya **Profile ekle** ile alandaki değeri kaydedin.
 
 Düğmeye sağ tıklarsanız alanların sol tarafına taşınır.
+
+### Satır içi öneriler
+
+Bir metin alanına, e-posta alanına, arama kutusuna veya textarea'ya yazmaya başlayın. Formenter imleçten önceki sözcüğe (veya alandaki metin bir hazır metnin başlangıcıysa tüm alana) bakar ve etkin profildeki eşleşen hazır metinleri alanın altında listeler:
+
+- `CEN` yazdığınızda liste `CENGİZ KEMEÇ` metnini gösterir; yazdığınız kısım soluk, tamamlanacak kısım vurgulu görünür. Tamamlamak için `Tab` veya `Enter`, başka öneri seçmek için `↑`/`↓`, listeyi kapatmak için `Esc` tuşuna basın. Bir öneriye tıklayarak da ekleyebilirsiniz.
+- Eşleştirme büyük/küçük harf ve Türkçe aksanlardan bağımsızdır (`CEN`, `cen` ve `CİN` hepsi `CENGİZ KEMEÇ` bulur). Cümle içinde tamamlarken yalnızca yazdığınız sözcük değiştirilir; örneğin `Sayın CEN` → `Sayın CENGİZ KEMEÇ`.
+- Öneriler, her metni ne sıklıkla eklediğinize göre sıralanır (işaret menüsü, araç çubuğu penceresi, `Ctrl+1…9` veya satır içi tamamlama). En sık kullanılan eşleşmeler üstte çıkar ve yanlarında küçük bir kullanım sayacı görünür.
+- Dinamik öğeler (şifre, pano, `$OldText$`, `$RandomText$` makroları) ve `~~` çoklu alan öğeleri satır içi önerilmez; işaret menüsünde kalırlar.
+- Satır içi önerileri **Seçenekler → Satır içi öneriler** anahtarından kapatabilirsiniz. Liste ayrıca alandan çıkınca, sayfa kaydırılınca, pencere boyutu değişince veya eklenti devre dışı bırakılınca kapanır.
 
 ### Site erişimi
 
@@ -150,7 +163,7 @@ Bir satıra `##` ile kısa menü adı verebilirsiniz (ör. `Merhaba! Size nasıl
 
 - En fazla **64 profil**, profil başına **500 öğe** ve satır başına **2.000 karakter**.
 - Profiller varsayılan olarak Firefox'un yerel eklenti depolamasında tutulur.
-- **Firefox Sync** açıldığında her profil ayrı bir sync anahtarında saklanır (bir profil ~7,8 KB, tüm profiller 100 KB Sync kotası içinde). Sync açılırken yerel ve eşitlenmiş profiller birleştirilir; kimlik çakışmalarında daha yeni düzenleme kazanır.
+- **Firefox Sync** açıldığında her profil ayrı bir sync anahtarında saklanır (bir profil ~7,8 KB, tüm profiller 100 KB Sync kotası içinde). Sync açılırken yerel ve eşitlenmiş profiller birleştirilir; kimlik çakışmalarında daha yeni düzenleme kazanır. Profil başına kullanım sayıları (her metnin kaç kez eklendiği) profilde saklanır ve onunla birlikte eşitlenir.
 - **Profilleri dışa aktar** düğmesi profilleri, etkin profili ve ayarları JSON olarak indirir. **İçe aktar** birleştirme veya değiştirme seçeneği sunar.
 - **Tüm verileri sıfırla** yerel profilleri siler, Formenter'ın Firefox Sync verisini temizler ve örnek profili geri yükler.
 - Kayıtlı metinler düz metindir. Firefox profilinizde veya Sync hesabınızda görünmesini istemeyeceğiniz sırları kaydetmeyin.
@@ -163,7 +176,7 @@ Seçeneklerde **Tüm verileri sıfırla** düğmesini kullanın veya eklentiyi k
 
 | İzin | Neden gerekli |
 | --- | --- |
-| Tüm sitelerdeki verilerinize erişim (`<all_urls>`) | Firefox içerik betiğini sayfalara ekler; betik önce geçerli sitenin izinli olup olmadığını kontrol eder, izinliyse metin alanlarının yanına işaret koyar. İzin listesi dışındaki sitelerde alanları okumadan çıkar. Hiçbir veri dışarı gönderilmez. |
+| Tüm sitelerdeki verilerinize erişim (`<all_urls>`) | Firefox içerik betiğini sayfalara ekler; betik önce geçerli sitenin izinli olup olmadığını kontrol eder, izinliyse metin alanlarının yanına işaret koyar. İzinli bir sitede, satır içi öneriler açıkken eşleşen hazır metinleri göstermek için yazdığınız metni de yerel olarak değerlendirir. İzin listesi dışındaki sitelerde alanları okumadan çıkar. Hiçbir veri dışarı gönderilmez. |
 | `storage` | Profilleri, ayarları ve isteğe bağlı Firefox Sync verisini saklar. |
 | `contextMenus` | Sağ tık **Formenter** menüsünü ekler. |
 | `activeTab` | Araç çubuğu penceresinin geçerli sekmede menüyü açmasını sağlar. |
@@ -196,7 +209,7 @@ Depoda saf Vanilla JS vardır; çalışma zamanında paketleyici, derleyici veya
 
 ### Uçtan uca test
 
-E2E testi gerçek Firefox başlatır, derlenmiş ZIP'i geçici olarak kurar ve işaret menüsünü, tek/çok alan doldurmayı, Shift/Ctrl davranışını, şifre makrosunu, profile eklemeyi, seçeneklerde otomatik kaydı, dil değişimini, Sync açma/kapamayı ve araç çubuğu penceresini doğrular. Ayrıca `docs/` altındaki ekran görüntülerini üretir. Yalnızca DOM otomasyonu için test paketinde shadow root açık hale getirilir; üretim paketi kapalı shadow root kullanır.
+E2E testi gerçek Firefox başlatır, derlenmiş ZIP'i geçici olarak kurar ve işaret menüsünü, satır içi önerileri (önek tamamlama, Türkçe eşleştirme, sıklık sıralaması, gezinme), tek/çok alan doldurmayı, Shift/Ctrl davranışını, şifre makrosunu, profile eklemeyi, seçeneklerde otomatik kaydı, dil değişimini, Sync açma/kapamayı ve araç çubuğu penceresini doğrular. Ayrıca `docs/` altındaki ekran görüntülerini üretir. Yalnızca DOM otomasyonu için test paketinde shadow root açık hale getirilir; üretim paketi kapalı shadow root kullanır.
 
 ```bash
 node node_modules/web-ext/bin/web-ext.js build
@@ -224,7 +237,7 @@ npm run sign:unlisted    # kendi dağıtımınız için XPI (AMO listesine gönd
 ```text
 manifest.json          Firefox MV3 manifesti ve kısayollar
 background.js          depolama, Firefox Sync, sağ tık menüleri, tarayıcı komutları
-content.js             alan işaretleri, menü arayüzü, ekleme mantığı
+content.js             alan işaretleri, satır içi öneriler, menü arayüzü, ekleme mantığı
 content-style.js       shadow-root CSS'i
 shared/core.js         profil modeli, satır ayrıştırıcı, makrolar, şifre üretici
 shared/i18n.js         Türkçe + İngilizce arayüz metinleri

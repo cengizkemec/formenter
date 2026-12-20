@@ -96,6 +96,94 @@ test('resolveItem returns segments, newlines and generated password', () => {
   assert.equal(resolved.generatedPassword, resolved.segments[0]);
 });
 
+test('suggestItems completes typed prefixes with Turkish-aware matching', () => {
+  assert.equal(IFE.foldSearch('CENGİZ KEMEÇ'), 'cengiz kemec');
+  assert.equal(IFE.foldSearch('CİN'), IFE.foldSearch('CIN'));
+  assert.equal(IFE.foldSearch('IŞIK'), 'isik');
+
+  const profile = {
+    lines: [
+      'CENGİZ KEMEÇ',
+      'Merhaba! Size nasıl yardımcı olabilirim?',
+      '$GeneratePassword,16$##Generate password',
+      'First prepared text~~Second prepared text',
+      'CENK YILMAZ',
+      'Lütfen bekle@@İkinci satır',
+      'CENGİZ KEMEÇ'
+    ],
+    usage: {
+      'CENGİZ KEMEÇ': { count: 4, lastUsed: 300 },
+      'CENK YILMAZ': { count: 1, lastUsed: 400 }
+    }
+  };
+
+  const rows = IFE.suggestItems(profile, { value: 'cen', caretStart: 3 });
+  assert.equal(rows.length, 2, 'dynamic, multi-field, duplicate and unrelated items are skipped');
+  assert.equal(rows[0].text, 'CENGİZ KEMEÇ');
+  assert.equal(rows[0].count, 4);
+  assert.equal(rows[0].rank, 0);
+  assert.equal(rows[0].rangeStart, 0);
+  assert.equal(rows[0].rangeEnd, 3);
+  assert.equal(rows[0].matchStart, 0);
+  assert.equal(rows[0].matchEnd, 3);
+  assert.equal(rows[1].text, 'CENK YILMAZ', 'more used items rank first');
+
+  const upper = IFE.suggestItems(profile, { value: 'CEN', caretStart: 3 });
+  assert.equal(upper[0].text, 'CENGİZ KEMEÇ');
+
+  const word = IFE.suggestItems(profile, { value: 'Sayın cen lütfen', caretStart: 9 });
+  assert.equal(word[0].text, 'CENGİZ KEMEÇ');
+  assert.equal(word[0].rangeStart, 6);
+  assert.equal(word[0].rangeEnd, 9);
+  assert.equal(word[0].rank, 1);
+  assert.equal(word[0].matchStart, 0);
+  assert.equal(word[0].matchEnd, 3);
+
+  const cenk = IFE.suggestItems(profile, { value: 'CENK', caretStart: 4 });
+  assert.equal(cenk.length, 1);
+  assert.equal(cenk[0].text, 'CENK YILMAZ');
+  assert.equal(IFE.suggestItems(profile, { value: 'CENK YILMAZ', caretStart: 11 }).length, 0);
+  assert.equal(IFE.suggestItems(profile, { value: 'cen ', caretStart: 4 }).length, 0);
+
+  const area = IFE.suggestItems(profile, { value: 'Lütfen', caretStart: 6, multiline: true });
+  assert.equal(area[0].text, 'Lütfen bekle\nİkinci satır');
+  const single = IFE.suggestItems(profile, { value: 'Lütfen', caretStart: 6, multiline: false });
+  assert.equal(single[0].text, 'Lütfen bekle İkinci satır');
+});
+
+test('profile usage stats normalize, bump and merge', () => {
+  const profiles = IFE.normalizeProfiles([
+    {
+      id: 'p1',
+      name: 'Work',
+      lines: ['Alpha', 'Beta', 'Gamma'],
+      usage: {
+        Alpha: { count: 3, lastUsed: 100 },
+        Beta: { count: 0, lastUsed: 200 },
+        Gamma: { count: -2, lastUsed: 300 },
+        Missing: { count: 9, lastUsed: 400 }
+      },
+      createdAt: 1,
+      updatedAt: 50
+    }
+  ]);
+  assert.deepEqual(profiles[0].usage, { Alpha: { count: 3, lastUsed: 100 } });
+  assert.equal(IFE.bumpUsage(profiles[0], 'Alpha', 500), true);
+  assert.deepEqual(profiles[0].usage.Alpha, { count: 4, lastUsed: 500 });
+  assert.equal(IFE.bumpUsage(profiles[0], 'Missing', 500), false);
+
+  const merged = IFE.mergeProfiles(
+    [{ id: 'p1', name: 'Work', lines: ['Alpha'], usage: { Alpha: { count: 2, lastUsed: 10 } }, updatedAt: 10 }],
+    [{ id: 'p1', name: 'Work', lines: ['Alpha'], usage: { Alpha: { count: 5, lastUsed: 20 } }, updatedAt: 5 }]
+  );
+  assert.deepEqual(merged[0].usage, { Alpha: { count: 5, lastUsed: 20 } });
+});
+
+test('inline suggestions setting defaults to on and can be disabled', () => {
+  assert.equal(IFE.normalizeSettings().suggestionsEnabled, true);
+  assert.equal(IFE.normalizeSettings({ suggestionsEnabled: false }).suggestionsEnabled, false);
+});
+
 test('normalizeProfiles enforces limits and unique ids', () => {
   const profiles = IFE.normalizeProfiles([
     { id: 'p_one', name: 'One', lines: ['a', '', 'b'], createdAt: 1, updatedAt: 2 },

@@ -88,6 +88,7 @@ function isAllowedMessage(type) {
     type === 'profile:setActive' ||
     type === 'settings:update' ||
     type === 'line:add' ||
+    type === 'item:used' ||
     type === 'options:open'
   );
 }
@@ -108,6 +109,9 @@ async function handleMessage(message) {
 
     case 'line:add':
       return addLine(message.text, message.position);
+
+    case 'item:used':
+      return recordItemUsage(message.raw);
 
     case 'state:reset':
       return resetAll();
@@ -350,6 +354,19 @@ async function addLine(text, position) {
   return { ok: true, syncError: syncError, state: await getState() };
 }
 
+async function recordItemUsage(raw) {
+  const line = String(raw == null ? '' : raw).replace(/\r/g, '').slice(0, IFE.MAX_LINE_LENGTH);
+  if (!line.trim()) return { ok: false, error: 'empty' };
+
+  const state = await getState();
+  const active = IFE.activeProfile(state);
+  if (!active) return { ok: false, error: 'no-profile' };
+  if (!IFE.bumpUsage(active, line)) return { ok: true, state: await getState() };
+
+  const syncError = await persist(state.profiles, state.activeProfileId);
+  return { ok: true, syncError: syncError, state: await getState() };
+}
+
 async function resetAll() {
   const current = await readLocalSettings();
   const language = IFE.resolveLanguage(current.uiLanguage);
@@ -432,13 +449,15 @@ async function writeSyncState(profiles, activeProfileId) {
     [SYNC_SCHEMA_KEY]: IFE.SCHEMA_VERSION
   };
   for (const profile of profiles) {
-    payload[SYNC_PROFILE_PREFIX + profile.id] = {
+    const entry = {
       id: profile.id,
       name: profile.name,
       lines: profile.lines,
       createdAt: profile.createdAt,
       updatedAt: profile.updatedAt
     };
+    if (profile.usage && Object.keys(profile.usage).length) entry.usage = profile.usage;
+    payload[SYNC_PROFILE_PREFIX + profile.id] = entry;
   }
   await browser.storage.sync.set(payload);
 }

@@ -11,13 +11,14 @@
   try {
     manifestVersion = global.browser.runtime.getManifest().version;
   } catch (_) {}
-  IFE.VERSION = manifestVersion || '1.2.0';
-  IFE.SCHEMA_VERSION = 2;
+  IFE.VERSION = manifestVersion || '1.3.0';
+  IFE.SCHEMA_VERSION = 3;
   IFE.MAX_PROFILES = 64;
   IFE.MAX_LINES = 500;
   IFE.MAX_LINE_LENGTH = 2000;
   IFE.MAX_SITES = 200;
   IFE.MAX_SITE_LENGTH = 500;
+  IFE.MAX_USAGE_COUNT = 1000000;
   IFE.SYNC_TOTAL_LIMIT = 100 * 1024;
   IFE.SYNC_PROFILE_LIMIT = 7800;
 
@@ -46,6 +47,7 @@
 
   const DEFAULT_SETTINGS = {
     enabled: true,
+    suggestionsEnabled: true,
     uiLanguage: 'auto',
     syncEnabled: false,
     siteAccess: 'all',
@@ -257,6 +259,7 @@
     const pw = src.password && typeof src.password === 'object' ? src.password : {};
     return {
       enabled: src.enabled !== false,
+      suggestionsEnabled: src.suggestionsEnabled !== false,
       uiLanguage: src.uiLanguage === 'tr' || src.uiLanguage === 'en' ? src.uiLanguage : 'auto',
       syncEnabled: src.syncEnabled === true,
       siteAccess: src.siteAccess === 'allowlist' ? 'allowlist' : 'all',
@@ -301,11 +304,66 @@
       let name = typeof raw.name === 'string' ? raw.name.trim().slice(0, 80) : '';
       if (!name) name = 'Profile';
 
-      out.push({ id, name, lines, createdAt, updatedAt });
+      out.push({ id, name, lines, usage: normalizeUsage(raw.usage, lines), createdAt, updatedAt });
     }
 
     return out;
   }
+
+  function normalizeUsage(rawUsage, lines) {
+    const usage = {};
+    if (!rawUsage || typeof rawUsage !== 'object' || Array.isArray(rawUsage)) return usage;
+    for (const line of lines) {
+      const entry = rawUsage[line];
+      if (!entry || typeof entry !== 'object') continue;
+      const count = clampInt(entry.count, 0, IFE.MAX_USAGE_COUNT, 0);
+      if (count <= 0) continue;
+      const lastUsed = Number.isFinite(Number(entry.lastUsed)) ? Math.max(0, Math.trunc(Number(entry.lastUsed))) : 0;
+      usage[line] = { count, lastUsed };
+    }
+    return usage;
+  }
+
+  IFE.normalizeUsage = normalizeUsage;
+
+  function bumpUsage(profile, rawLine, now) {
+    if (!profile || typeof rawLine !== 'string' || !Array.isArray(profile.lines)) return false;
+    if (profile.lines.indexOf(rawLine) === -1) return false;
+    const usage = profile.usage && typeof profile.usage === 'object' && !Array.isArray(profile.usage) ? profile.usage : {};
+    const previous = usage[rawLine] && typeof usage[rawLine] === 'object' ? usage[rawLine] : null;
+    const count = previous ? clampInt(previous.count, 0, IFE.MAX_USAGE_COUNT, 0) : 0;
+    usage[rawLine] = {
+      count: Math.min(IFE.MAX_USAGE_COUNT, count + 1),
+      lastUsed: Number.isFinite(Number(now)) ? Math.trunc(Number(now)) : Date.now()
+    };
+    profile.usage = usage;
+    return true;
+  }
+
+  IFE.bumpUsage = bumpUsage;
+
+  function mergeUsage(primaryUsage, secondaryUsage, lines) {
+    const merged = Object.assign({}, primaryUsage && typeof primaryUsage === 'object' ? primaryUsage : {});
+    if (!secondaryUsage || typeof secondaryUsage !== 'object') return normalizeUsage(merged, lines);
+    const keep = new Set(lines || []);
+    for (const line of Object.keys(secondaryUsage)) {
+      if (!keep.has(line)) continue;
+      const next = secondaryUsage[line];
+      const current = merged[line];
+      if (!next || typeof next !== 'object') continue;
+      if (!current || typeof current !== 'object') {
+        merged[line] = next;
+        continue;
+      }
+      merged[line] = {
+        count: Math.max(clampInt(current.count, 0, IFE.MAX_USAGE_COUNT, 0), clampInt(next.count, 0, IFE.MAX_USAGE_COUNT, 0)),
+        lastUsed: Math.max(Number(current.lastUsed) || 0, Number(next.lastUsed) || 0)
+      };
+    }
+    return normalizeUsage(merged, lines);
+  }
+
+  IFE.mergeUsage = mergeUsage;
 
   IFE.normalizeProfiles = normalizeProfiles;
 
@@ -336,6 +394,7 @@
       id: randomId('p'),
       name: name || (lang === 'tr' ? 'Hazır metinler' : 'Prepared texts'),
       lines: defaultLines(lang),
+      usage: {},
       createdAt: now,
       updatedAt: now
     };
@@ -649,7 +708,10 @@
       if (!existing) {
         if (map.size < IFE.MAX_PROFILES) map.set(profile.id, profile);
       } else if ((profile.updatedAt || 0) > (existing.updatedAt || 0)) {
+        profile.usage = mergeUsage(profile.usage, existing.usage, profile.lines);
         map.set(profile.id, profile);
+      } else {
+        existing.usage = mergeUsage(existing.usage, profile.usage, existing.lines);
       }
     }
     return Array.from(map.values());
@@ -693,6 +755,133 @@
   }
 
   IFE.activeProfile = activeProfile;
+
+  const DYNAMIC_MACRO_RE = /\$(?:GeneratePassword|LastPassword|OldText|ClipboardText|RandomText)\b/;
+  const SEARCH_WORD_RE = /[\p{L}\p{N}]+/gu;
+
+  // Case- and diacritic-insensitive search folding with Turkish I/İ/ı support.
+  function foldSearch(value) {
+    return String(value == null ? '' : value)
+      .toLocaleLowerCase('tr')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/ı/g, 'i');
+  }
+
+  IFE.foldSearch = foldSearch;
+
+  /*
+   * Returns inline completion candidates for the active profile.
+   * Context: { value, caretStart, caretEnd, multiline, limit }
+   */
+  function suggestItems(rawProfile, rawContext) {
+    const profile = rawProfile && typeof rawProfile === 'object' ? rawProfile : {};
+    const context = rawContext && typeof rawContext === 'object' ? rawContext : {};
+    const lines = Array.isArray(profile.lines) ? profile.lines : [];
+    const usage = profile.usage && typeof profile.usage === 'object' ? profile.usage : {};
+    const limit = clampInt(context.limit, 1, 20, 8);
+    const multiline = context.multiline === true;
+    const value = String(context.value == null ? '' : context.value);
+
+    let caret = Number.isFinite(Number(context.caretStart)) ? Math.round(Number(context.caretStart)) : value.length;
+    let caretEnd = Number.isFinite(Number(context.caretEnd)) ? Math.round(Number(context.caretEnd)) : caret;
+    caret = Math.max(0, Math.min(value.length, caret));
+    caretEnd = Math.max(caret, Math.min(value.length, caretEnd));
+
+    const before = value.slice(0, caret);
+    const trimmedBefore = before.trim();
+    if (!trimmedBefore && !/[\p{L}\p{N}]$/u.test(before)) return [];
+    // Keep trailing whitespace for prefix matching so a completed word closes the popup.
+    const foldedBefore = foldSearch(before.replace(/^\s+/, ''));
+    const trimStart = before.length - before.replace(/^\s+/, '').length;
+
+    // Word immediately before the caret (only when the caret follows a word character).
+    const tokenMatch = /([\p{L}\p{N}]+)$/u.exec(before);
+    const token = tokenMatch ? foldSearch(tokenMatch[1]) : '';
+    const tokenStart = tokenMatch ? caret - tokenMatch[1].length : caret;
+
+    const rows = [];
+    for (let index = 0; index < lines.length; index++) {
+      const line = lines[index];
+      if (typeof line !== 'string') continue;
+      const item = parseLine(line);
+      if (item.type !== 'item') continue;
+      if (item.segments.length > 1) continue;
+      if (item.hasPassword || item.hasLastPassword || item.hasClipboard || item.hasOldText) continue;
+      if (DYNAMIC_MACRO_RE.test(item.value)) continue;
+
+      let text = stripMacros(item.value);
+      if (!text) continue;
+      text = multiline ? text.replace(/@@/g, '\n') : text.replace(/\s*@@\s*/g, ' ');
+      text = text.replace(/[ \t]{2,}/g, ' ').trim();
+      if (!text) continue;
+
+      const foldedText = foldSearch(text);
+      let match = null;
+
+      // Full-text prefix match: the field text (before the caret) is the start of the snippet.
+      if (trimmedBefore && foldedText.length > foldedBefore.length && foldedText.startsWith(foldedBefore)) {
+        match = {
+          rank: 0,
+          rangeStart: trimStart,
+          rangeEnd: caretEnd,
+          matchStart: 0,
+          matchEnd: foldedBefore.length
+        };
+      } else if (token) {
+        // Word-prefix match: the word being typed is the start of any word in the snippet.
+        SEARCH_WORD_RE.lastIndex = 0;
+        let wordMatch;
+        while ((wordMatch = SEARCH_WORD_RE.exec(foldedText))) {
+          if (wordMatch[0].length > token.length && wordMatch[0].startsWith(token)) {
+            match = {
+              rank: 1,
+              rangeStart: tokenStart,
+              rangeEnd: caretEnd,
+              matchStart: wordMatch.index,
+              matchEnd: wordMatch.index + token.length
+            };
+            break;
+          }
+        }
+      }
+
+      if (!match) continue;
+      const stat = usage[line] && typeof usage[line] === 'object' ? usage[line] : null;
+      rows.push({
+        index,
+        line,
+        text,
+        rank: match.rank,
+        rangeStart: match.rangeStart,
+        rangeEnd: match.rangeEnd,
+        matchStart: match.matchStart,
+        matchEnd: match.matchEnd,
+        count: stat ? clampInt(stat.count, 0, IFE.MAX_USAGE_COUNT, 0) : 0,
+        lastUsed: stat && Number.isFinite(Number(stat.lastUsed)) ? Math.max(0, Math.trunc(Number(stat.lastUsed))) : 0
+      });
+    }
+
+    rows.sort(function (a, b) {
+      if (b.count !== a.count) return b.count - a.count;
+      if (a.rank !== b.rank) return a.rank - b.rank;
+      if (b.lastUsed !== a.lastUsed) return b.lastUsed - a.lastUsed;
+      return a.index - b.index;
+    });
+
+    const out = [];
+    const seen = new Set();
+    for (const row of rows) {
+      const key = foldSearch(row.text);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push(row);
+      if (out.length >= limit) break;
+    }
+    return out;
+  }
+
+  IFE.suggestItems = suggestItems;
 
   // Allow unit tests and Node tooling to import the same module.
   if (typeof module !== 'undefined' && module.exports) module.exports = IFE;
